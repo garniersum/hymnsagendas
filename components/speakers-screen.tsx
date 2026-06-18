@@ -1,0 +1,388 @@
+"use client"
+
+import type React from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
+import { type Speaker, type Sexo, type SpeakerOrder, SPEAKER_ORDERS } from "../types"
+import { speakerService } from "../services/mockData"
+import { SearchIcon, PlusIcon } from "./icons"
+import { TabButton } from "./common"
+import { AgendaSpeakerItem } from "./agenda-items"
+
+export const SpeakersScreen: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
+  const [speakers, setSpeakers] = useState<Speaker[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [selectedSpeakerId, setSelectedSpeakerId] = useState<number | null>(null)
+  const [showAvailableSpeakers, setShowAvailableSpeakers] = useState(false)
+  const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
+  const [draggedSpeakerId, setDraggedSpeakerId] = useState<number | null>(null)
+
+  useEffect(() => {
+    const fetchSpeakers = async () => {
+      setLoading(true)
+      const data = await speakerService.getSpeakers()
+      setSpeakers(data)
+      setLoading(false)
+    }
+    fetchSpeakers()
+  }, [])
+
+  const handleSelectSpeaker = useCallback((id: number) => {
+    setSelectedSpeakerId((prevId) => (prevId === id ? null : id))
+  }, [])
+
+  const handleUpdateSpeaker = useCallback(async (id: number, updates: Partial<Speaker>) => {
+    const updatedSpeaker = await speakerService.updateSpeaker(id, updates)
+    setSpeakers((currentSpeakers) => currentSpeakers.map((s) => (s.id === id ? updatedSpeaker : s)))
+  }, [])
+
+  const { available, scheduled, used } = useMemo(() => {
+    const d = new Date()
+    const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+    const available = speakers.filter((s) => !s.assignedDate)
+    const scheduled = speakers.filter((s) => s.assignedDate && s.assignedDate >= todayStr)
+    const used = speakers.filter((s) => s.assignedDate && s.assignedDate < todayStr)
+
+    return { available, scheduled, used }
+  }, [speakers])
+
+  const filteredAvailableSpeakers = useMemo(() => {
+    return available
+      .filter((speaker) => speaker.name.toLowerCase().includes(searchTerm.toLowerCase()))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [available, searchTerm])
+
+  const groupedUsedSpeakers = useMemo(() => {
+    const grouped = used.reduce(
+      (acc, speaker) => {
+        const date = speaker.assignedDate!
+        if (!acc[date]) {
+          acc[date] = []
+        }
+        acc[date].push(speaker)
+        return acc
+      },
+      {} as Record<string, Speaker[]>,
+    )
+
+    return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime())
+  }, [used])
+
+  const scheduledSpeakersGroups = useMemo(() => {
+    const grouped = scheduled.reduce(
+      (acc, speaker) => {
+        const date = speaker.assignedDate!
+        if (!acc[date]) {
+          acc[date] = []
+        }
+        acc[date].push(speaker)
+        return acc
+      },
+      {} as Record<string, Speaker[]>,
+    )
+
+    return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
+  }, [scheduled])
+
+  const sortSpeakersByOrder = (speakers: Speaker[]) => {
+    return [...speakers].sort((a, b) => (a.order || Number.POSITIVE_INFINITY) - (b.order || Number.POSITIVE_INFINITY))
+  }
+
+  const handleDragStart = (e: React.DragEvent, id: number) => {
+    setDraggedSpeakerId(id)
+    e.dataTransfer.effectAllowed = "move"
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = "move"
+  }
+
+  const handleDrop = async (e: React.DragEvent, targetId: number, dateGroup: string) => {
+    e.preventDefault()
+    if (draggedSpeakerId === null || draggedSpeakerId === targetId) return
+
+    const groupSpeakers = scheduledSpeakersGroups.find(([d]) => d === dateGroup)?.[1]
+    if (!groupSpeakers) return
+
+    const currentList = sortSpeakersByOrder(groupSpeakers)
+    const dragIndex = currentList.findIndex((s) => s.id === draggedSpeakerId)
+    const targetIndex = currentList.findIndex((s) => s.id === targetId)
+
+    if (dragIndex === -1 || targetIndex === -1) return
+
+    const newList = [...currentList]
+    const [item] = newList.splice(dragIndex, 1)
+    newList.splice(targetIndex, 0, item)
+
+    const newAllSpeakers = [...speakers]
+    const updates: Promise<Speaker>[] = []
+
+    newList.forEach((s, index) => {
+      const newOrder = (index + 1) as SpeakerOrder
+      if (s.order !== newOrder) {
+        const globalIndex = newAllSpeakers.findIndex((as) => as.id === s.id)
+        if (globalIndex !== -1) {
+          newAllSpeakers[globalIndex] = { ...newAllSpeakers[globalIndex], order: newOrder }
+          updates.push(speakerService.updateSpeaker(s.id, { order: newOrder }))
+        }
+      }
+    })
+
+    setSpeakers(newAllSpeakers)
+    setDraggedSpeakerId(null)
+
+    try {
+      await Promise.all(updates)
+    } catch (error) {
+      console.error("Failed to update speaker order", error)
+    }
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="p-4 bg-white shadow-md sticky top-0 z-10">
+        <div className="flex border-b">
+          <TabButton
+            title="Sin discursar"
+            isActive={activeTab === "disponibles"}
+            onClick={() => setActiveTab("disponibles")}
+          />
+          <TabButton
+            title="Ya discursaron"
+            isActive={activeTab === "utilizados"}
+            onClick={() => setActiveTab("utilizados")}
+          />
+        </div>
+      </div>
+
+      <div className="flex-grow flex flex-col overflow-hidden relative">
+        {loading ? (
+          <p className="text-center text-gray-500 p-4">Cargando...</p>
+        ) : activeTab === "disponibles" ? (
+          <>
+            <div className="absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24">
+              {scheduledSpeakersGroups.map(([date, speakersInDate]) => (
+                <div key={date}>
+                  <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                    {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </h2>
+                  <div className="space-y-2">
+                    {sortSpeakersByOrder(speakersInDate).map((speaker) => (
+                      <AgendaSpeakerItem
+                        key={speaker.id}
+                        speaker={speaker}
+                        onUpdate={handleUpdateSpeaker}
+                        isExpanded={expandedSpeakerId === speaker.id}
+                        onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, speaker.id)}
+                        onDragOver={handleDragOver}
+                        onDrop={(e) => handleDrop(e, speaker.id, date)}
+                        isDragging={draggedSpeakerId === speaker.id}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {showAvailableSpeakers && (
+              <>
+                <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowAvailableSpeakers(false)} />
+                <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+                  <div className="p-4 border-b border-gray-100">
+                    <div className="relative">
+                      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Buscar por nombre"
+                        className="w-full pl-10 pr-4 py-2 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="overflow-y-auto p-4 pt-0 space-y-2 flex-1">
+                    <div className="pt-4 pb-24">
+                      {filteredAvailableSpeakers.length > 0 ? (
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                          {filteredAvailableSpeakers.map((speaker) => (
+                            <EditableSpeakerItem
+                              key={speaker.id}
+                              speaker={speaker}
+                              onUpdate={handleUpdateSpeaker}
+                              isSelected={selectedSpeakerId === speaker.id}
+                              onSelect={() => handleSelectSpeaker(speaker.id)}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-center text-gray-500">No hay discursantes disponibles.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <div className="overflow-y-auto p-4 space-y-6">
+            {groupedUsedSpeakers.map(([date, speakersInDate]) => (
+              <div key={date}>
+                <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                  {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </h2>
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                  {sortSpeakersByOrder(speakersInDate).map((speaker) => (
+                    <div key={speaker.id} className="p-3">
+                      <SpeakerItemContent speaker={speaker} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeTab === "disponibles" && !showAvailableSpeakers && (
+          <button
+            onClick={() => setShowAvailableSpeakers(true)}
+            className="absolute bottom-6 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+            aria-label="Mostrar discursantes disponibles"
+          >
+            <PlusIcon className="w-6 h-6" />
+          </button>
+        )}
+        {activeTab === "disponibles" && showAvailableSpeakers && (
+          <button
+            onClick={() => setShowAvailableSpeakers(false)}
+            className="absolute bottom-6 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
+            aria-label="Ocultar discursantes disponibles"
+          >
+            Ocultar
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const SpeakerItemContent: React.FC<{ speaker: Speaker; showIcon?: boolean; showTopic?: boolean }> = ({
+  speaker,
+  showIcon = true,
+  showTopic = true,
+}) => (
+  <div className="flex items-center space-x-3">
+    {showIcon && speaker.order && (
+      <div className="bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0">
+        <span className="text-sm font-bold text-gray-600">{speaker.order}º</span>
+      </div>
+    )}
+    <div className="flex-grow">
+      <p className="font-bold text-gray-800">{speaker.name}</p>
+      {showTopic && speaker.topic && <p className="text-sm text-gray-500">{speaker.topic}</p>}
+    </div>
+  </div>
+)
+
+interface EditableSpeakerItemProps {
+  speaker: Speaker
+  onUpdate: (id: number, updates: Partial<Speaker>) => void
+  isSelected: boolean
+  onSelect: () => void
+}
+
+const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUpdate, isSelected, onSelect }) => {
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate(speaker.id, { assignedDate: e.target.value || null })
+  }
+
+  const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value ? (Number.parseInt(e.target.value, 10) as SpeakerOrder) : null
+    onUpdate(speaker.id, { order: value })
+  }
+
+  const handleTopicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate(speaker.id, { topic: e.target.value || null })
+  }
+
+  const handleSexoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    onUpdate(speaker.id, { sexo: e.target.value as Sexo })
+  }
+
+  const handleLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate(speaker.id, { link: e.target.value || null })
+  }
+
+  return (
+    <div className="p-3">
+      <div onClick={onSelect} className="cursor-pointer">
+        <SpeakerItemContent
+          speaker={speaker}
+          showIcon={false}
+          showTopic={!isSelected && speaker.assignedDate !== null}
+        />
+      </div>
+      {isSelected && (
+        <div className="mt-3 flex flex-col gap-2">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Asignar tema"
+              className="flex-grow text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400"
+              value={speaker.topic || ""}
+              onChange={handleTopicChange}
+            />
+            <input
+              type="url"
+              placeholder="Link"
+              className="flex-grow text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400"
+              value={speaker.link || ""}
+              onChange={handleLinkChange}
+            />
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="date"
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400"
+              value={speaker.assignedDate || ""}
+              onChange={handleDateChange}
+            />
+            <select
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none"
+              value={speaker.order || ""}
+              onChange={handleOrderChange}
+            >
+              <option value="">Orden</option>
+              {SPEAKER_ORDERS.map((o) => (
+                <option key={o} value={o}>
+                  {o}º
+                </option>
+              ))}
+            </select>
+            <select
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center"
+              value={speaker.sexo}
+              onChange={handleSexoChange}
+            >
+              <option value="Hombre">Hombre</option>
+              <option value="Mujer">Mujer</option>
+            </select>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

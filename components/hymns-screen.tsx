@@ -1,0 +1,350 @@
+"use client"
+
+import type React from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
+import { type Hymn, type HymnOrder, HYMN_ORDERS } from "../types"
+import { hymnService } from "../services/mockData"
+import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
+import { TabButton } from "./common"
+import { AgendaHymnItem } from "./agenda-items"
+
+export const HymnsScreen: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
+  const [hymns, setHymns] = useState<Hymn[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [selectedHymnId, setSelectedHymnId] = useState<number | null>(null)
+  const [showAvailableHymns, setShowAvailableHymns] = useState(false)
+  const [draggedHymnId, setDraggedHymnId] = useState<number | null>(null)
+  const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
+
+  useEffect(() => {
+    const fetchHymns = async () => {
+      setLoading(true)
+      const data = await hymnService.getHymns()
+      setHymns(data)
+      setLoading(false)
+    }
+    fetchHymns()
+  }, [])
+
+  const handleSelectHymn = useCallback((id: number) => {
+    setSelectedHymnId((prevId) => (prevId === id ? null : id))
+  }, [])
+
+  const handleUpdateHymn = useCallback(async (id: number, updates: Partial<Hymn>) => {
+    const updatedHymn = await hymnService.updateHymn(id, updates)
+    setHymns((currentHymns) => currentHymns.map((h) => (h.id === id ? updatedHymn : h)))
+  }, [])
+
+  const { available, scheduled, used } = useMemo(() => {
+    const d = new Date()
+    const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+    const available = hymns.filter((h) => !h.assignedDate)
+    const scheduled = hymns.filter((h) => h.assignedDate && h.assignedDate >= todayStr)
+    const used = hymns.filter((h) => h.assignedDate && h.assignedDate < todayStr)
+
+    return { available, scheduled, used }
+  }, [hymns])
+
+  const filteredAvailableHymns = useMemo(() => {
+    return available
+      .filter(
+        (hymn) =>
+          hymn.title.toLowerCase().includes(searchTerm.toLowerCase()) || hymn.number.toString().includes(searchTerm),
+      )
+      .sort((a, b) => a.number - b.number)
+  }, [available, searchTerm])
+
+  const groupedUsedHymns = useMemo(() => {
+    const grouped = used.reduce(
+      (acc, hymn) => {
+        const date = hymn.assignedDate!
+        if (!acc[date]) {
+          acc[date] = []
+        }
+        acc[date].push(hymn)
+        return acc
+      },
+      {} as Record<string, Hymn[]>,
+    )
+
+    return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime())
+  }, [used])
+
+  const scheduledHymnsGroups = useMemo(() => {
+    const grouped = scheduled.reduce(
+      (acc, hymn) => {
+        const date = hymn.assignedDate!
+        if (!acc[date]) {
+          acc[date] = []
+        }
+        acc[date].push(hymn)
+        return acc
+      },
+      {} as Record<string, Hymn[]>,
+    )
+
+    return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
+  }, [scheduled])
+
+  const sortHymnsByOrder = (hymns: Hymn[]) => {
+    const getOrderIndex = (order: HymnOrder | null) => {
+      if (!order) return Number.POSITIVE_INFINITY
+      const index = HYMN_ORDERS.indexOf(order)
+      return index === -1 ? Number.POSITIVE_INFINITY : index
+    }
+    return [...hymns].sort((a, b) => getOrderIndex(a.order) - getOrderIndex(b.order))
+  }
+
+  const handleDragStart = (e: React.DragEvent, id: number) => {
+    setDraggedHymnId(id)
+    e.dataTransfer.effectAllowed = "move"
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = "move"
+  }
+
+  const handleDrop = async (e: React.DragEvent, targetId: number, dateGroup: string) => {
+    e.preventDefault()
+    if (draggedHymnId === null || draggedHymnId === targetId) return
+
+    const groupHymns = scheduledHymnsGroups.find(([d]) => d === dateGroup)?.[1]
+    if (!groupHymns) return
+
+    const currentList = sortHymnsByOrder(groupHymns)
+    const dragIndex = currentList.findIndex((h) => h.id === draggedHymnId)
+    const targetIndex = currentList.findIndex((h) => h.id === targetId)
+
+    if (dragIndex === -1 || targetIndex === -1) return
+
+    const newList = [...currentList]
+    const [item] = newList.splice(dragIndex, 1)
+    newList.splice(targetIndex, 0, item)
+
+    const newAllHymns = [...hymns]
+    const updates: Promise<Hymn>[] = []
+
+    newList.forEach((h, index) => {
+      const newOrder = HYMN_ORDERS[index]
+      if (h.order !== newOrder) {
+        const globalIndex = newAllHymns.findIndex((gh) => gh.id === h.id)
+        if (globalIndex !== -1) {
+          newAllHymns[globalIndex] = { ...newAllHymns[globalIndex], order: newOrder }
+          updates.push(hymnService.updateHymn(h.id, { order: newOrder }))
+        }
+      }
+    })
+
+    setHymns(newAllHymns)
+    setDraggedHymnId(null)
+    try {
+      await Promise.all(updates)
+    } catch (error) {
+      console.error("Failed to update hymn order", error)
+    }
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="p-4 bg-white shadow-md sticky top-0 z-10">
+        <div className="flex border-b">
+          <TabButton
+            title="Disponibles"
+            isActive={activeTab === "disponibles"}
+            onClick={() => setActiveTab("disponibles")}
+          />
+          <TabButton
+            title="Utilizados"
+            isActive={activeTab === "utilizados"}
+            onClick={() => setActiveTab("utilizados")}
+          />
+        </div>
+      </div>
+
+      <div className="flex-grow flex flex-col overflow-hidden relative">
+        {loading ? (
+          <p className="text-center text-gray-500 p-4">Cargando...</p>
+        ) : activeTab === "disponibles" ? (
+          <>
+            <div className="absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24">
+              {scheduledHymnsGroups.map(([date, hymnsInDate]) => (
+                <div key={date}>
+                  <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                    {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </h2>
+                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                    {sortHymnsByOrder(hymnsInDate).map((hymn) => (
+                      <AgendaHymnItem
+                        key={hymn.id}
+                        hymn={hymn}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, hymn.id)}
+                        onDragOver={handleDragOver}
+                        onDrop={(e) => handleDrop(e, hymn.id, date)}
+                        isDragging={draggedHymnId === hymn.id}
+                        onUpdate={handleUpdateHymn}
+                        isExpanded={expandedHymnId === hymn.id}
+                        onToggleExpand={() => setExpandedHymnId((prev) => (prev === hymn.id ? null : hymn.id))}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {showAvailableHymns && (
+              <>
+                <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowAvailableHymns(false)} />
+                <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+                  <div className="p-4 border-b border-gray-100">
+                    <div className="relative">
+                      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Buscar por nombre o número"
+                        className="w-full pl-10 pr-4 py-2 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="overflow-y-auto p-4 pt-0 space-y-2 flex-1">
+                    <div className="pt-4 pb-24">
+                      {filteredAvailableHymns.length > 0 ? (
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                          {filteredAvailableHymns.map((hymn) => (
+                            <EditableHymnItem
+                              key={hymn.id}
+                              hymn={hymn}
+                              onUpdate={handleUpdateHymn}
+                              isSelected={selectedHymnId === hymn.id}
+                              onSelect={() => handleSelectHymn(hymn.id)}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-center text-gray-500">No hay himnos disponibles.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <div className="overflow-y-auto p-4 space-y-6">
+            {groupedUsedHymns.map(([date, hymnsInDate]) => (
+              <div key={date}>
+                <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                  {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </h2>
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                  {sortHymnsByOrder(hymnsInDate).map((hymn) => (
+                    <div key={hymn.id} className="p-3">
+                      <HymnItemContent hymn={hymn} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeTab === "disponibles" && !showAvailableHymns && (
+          <button
+            onClick={() => setShowAvailableHymns(true)}
+            className="absolute bottom-6 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+            aria-label="Mostrar himnos disponibles"
+          >
+            <PlusIcon className="w-6 h-6" />
+          </button>
+        )}
+        {activeTab === "disponibles" && showAvailableHymns && (
+          <button
+            onClick={() => setShowAvailableHymns(false)}
+            className="absolute bottom-6 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
+            aria-label="Ocultar himnos disponibles"
+          >
+            Ocultar
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const HymnItemContent: React.FC<{ hymn: Hymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
+  <div className="flex items-center space-x-3">
+    {showIcon && (
+      <div className="bg-gray-200 rounded p-2 flex-shrink-0">
+        <MusicNoteIcon className="w-6 h-6 text-gray-600" />
+      </div>
+    )}
+    <div className="flex-grow">
+      <p className="font-bold text-gray-800">
+        {hymn.number} - {hymn.title}
+      </p>
+      {hymn.order && <p className="text-sm text-gray-500">{hymn.order}</p>}
+    </div>
+  </div>
+)
+
+interface EditableHymnItemProps {
+  hymn: Hymn
+  onUpdate: (id: number, updates: Partial<Hymn>) => void
+  isSelected: boolean
+  onSelect: () => void
+}
+
+const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isSelected, onSelect }) => {
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate(hymn.id, { assignedDate: e.target.value || null })
+  }
+
+  const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    onUpdate(hymn.id, { order: (e.target.value as HymnOrder) || null })
+  }
+
+  return (
+    <div className="p-3">
+      <div onClick={onSelect} className="cursor-pointer">
+        <HymnItemContent hymn={hymn} showIcon={false} />
+      </div>
+      {isSelected && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <input
+            type="date"
+            className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 placeholder-gray-200"
+            value={hymn.assignedDate || ""}
+            onChange={handleDateChange}
+          />
+          <select
+            className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500"
+            value={hymn.order || ""}
+            onChange={handleOrderChange}
+          >
+            <option value="">Seleccionar orden</option>
+            {HYMN_ORDERS.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </div>
+  )
+}
