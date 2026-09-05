@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "vite build",
+    "build": "next build",
     "dev": "vite",
     "preview": "vite preview"
   },
