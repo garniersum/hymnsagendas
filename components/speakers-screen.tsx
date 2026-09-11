@@ -3,7 +3,7 @@
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { type Speaker, type Sexo, type SpeakerOrder, SPEAKER_ORDERS } from "../types"
-import { speakerService } from "../services/mockData"
+import { apiService } from "../services/apiService"
 import { SearchIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaSpeakerItem } from "./agenda-items"
@@ -14,16 +14,21 @@ export const SpeakersScreen: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedSpeakerId, setSelectedSpeakerId] = useState<number | null>(null)
-  const [showAvailableSpeakers, setShowAvailableSpeakers] = useState(false)
+  const [showUnassignedSpeakers, setShowUnassignedSpeakers] = useState(false)
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [draggedSpeakerId, setDraggedSpeakerId] = useState<number | null>(null)
 
   useEffect(() => {
     const fetchSpeakers = async () => {
       setLoading(true)
-      const data = await speakerService.getSpeakers()
-      setSpeakers(data)
-      setLoading(false)
+      try {
+        const data = await apiService.speaker.getSpeakers()
+        setSpeakers(data)
+      } catch (error) {
+        console.error("Failed to fetch speakers", error)
+      } finally {
+        setLoading(false)
+      }
     }
     fetchSpeakers()
   }, [])
@@ -33,26 +38,26 @@ export const SpeakersScreen: React.FC = () => {
   }, [])
 
   const handleUpdateSpeaker = useCallback(async (id: number, updates: Partial<Speaker>) => {
-    const updatedSpeaker = await speakerService.updateSpeaker(id, updates)
+    const updatedSpeaker = await apiService.speaker.updateSpeaker(id, updates)
     setSpeakers((currentSpeakers) => currentSpeakers.map((s) => (s.id === id ? updatedSpeaker : s)))
   }, [])
 
-  const { available, scheduled, used } = useMemo(() => {
+  const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
     const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
-    const available = speakers.filter((s) => !s.assignedDate)
+    const unassigned = speakers.filter((s) => !s.assignedDate)
     const scheduled = speakers.filter((s) => s.assignedDate && s.assignedDate >= todayStr)
     const used = speakers.filter((s) => s.assignedDate && s.assignedDate < todayStr)
 
-    return { available, scheduled, used }
+    return { unassigned, scheduled, used }
   }, [speakers])
 
   const filteredAvailableSpeakers = useMemo(() => {
-    return available
+    return unassigned
       .filter((speaker) => speaker.name.toLowerCase().includes(searchTerm.toLowerCase()))
       .sort((a, b) => a.name.localeCompare(b.name))
-  }, [available, searchTerm])
+  }, [unassigned, searchTerm])
 
   const groupedUsedSpeakers = useMemo(() => {
     const grouped = used.reduce(
@@ -126,7 +131,7 @@ export const SpeakersScreen: React.FC = () => {
         const globalIndex = newAllSpeakers.findIndex((as) => as.id === s.id)
         if (globalIndex !== -1) {
           newAllSpeakers[globalIndex] = { ...newAllSpeakers[globalIndex], order: newOrder }
-          updates.push(speakerService.updateSpeaker(s.id, { order: newOrder }))
+          updates.push(apiService.speaker.updateSpeaker(s.id, { order: newOrder }))
         }
       }
     })
@@ -194,9 +199,9 @@ export const SpeakersScreen: React.FC = () => {
               ))}
             </div>
 
-            {showAvailableSpeakers && (
+            {showUnassignedSpeakers && (
               <>
-                <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowAvailableSpeakers(false)} />
+                <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowUnassignedSpeakers(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
                   <div className="p-4 border-b border-gray-100">
                     <div className="relative">
@@ -256,20 +261,20 @@ export const SpeakersScreen: React.FC = () => {
             ))}
           </div>
         )}
-        {activeTab === "disponibles" && !showAvailableSpeakers && (
+        {activeTab === "disponibles" && !showUnassignedSpeakers && (
           <button
-            onClick={() => setShowAvailableSpeakers(true)}
+            onClick={() => setShowUnassignedSpeakers(true)}
             className="absolute bottom-6 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
-            aria-label="Mostrar discursantes disponibles"
+            aria-label="Mostrar discursantes sin asignar"
           >
             <PlusIcon className="w-6 h-6" />
           </button>
         )}
-        {activeTab === "disponibles" && showAvailableSpeakers && (
+        {activeTab === "disponibles" && showUnassignedSpeakers && (
           <button
-            onClick={() => setShowAvailableSpeakers(false)}
+            onClick={() => setShowUnassignedSpeakers(false)}
             className="absolute bottom-6 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
-            aria-label="Ocultar discursantes disponibles"
+            aria-label="Ocultar discursantes sin asignar"
           >
             Ocultar
           </button>
@@ -306,12 +311,20 @@ interface EditableSpeakerItemProps {
 
 const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUpdate, isSelected, onSelect }) => {
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onUpdate(speaker.id, { assignedDate: e.target.value || null })
+    // Guardar fecha junto con el orden actual
+    onUpdate(speaker.id, { 
+      assignedDate: e.target.value || null,
+      order: speaker.order 
+    })
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value ? (Number.parseInt(e.target.value, 10) as SpeakerOrder) : null
-    onUpdate(speaker.id, { order: value })
+    // Guardar orden junto con la fecha actual
+    onUpdate(speaker.id, { 
+      order: value,
+      assignedDate: speaker.assignedDate 
+    })
   }
 
   const handleTopicChange = (e: React.ChangeEvent<HTMLInputElement>) => {

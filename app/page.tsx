@@ -1,7 +1,40 @@
 "use client"
 
-import App from "../App"
+import type React from "react"
+import { useState } from "react"
+import type { Page } from "../types"
+import { HomeScreen } from "../components/home-screen"
+import { HymnsScreen } from "../components/hymns-screen"
+import { SpeakersScreen } from "../components/speakers-screen"
+import { AgendaScreen } from "../components/agenda-screen"
+import { BottomNav } from "../components/bottom-nav"
 
-export default function Page() {
-  return <App />
+const App: React.FC = () => {
+  const [page, setPage] = useState<Page>("inicio")
+
+  const renderPage = () => {
+    switch (page) {
+      case "inicio":
+        return <HomeScreen setPage={setPage} />
+      case "himnos":
+        return <HymnsScreen />
+      case "discursantes":
+        return <SpeakersScreen />
+      case "agenda":
+        return <AgendaScreen />
+      default:
+        return <HomeScreen setPage={setPage} />
+    }
+  }
+
+  return (
+    <div className="md:flex md:justify-center md:items-center md:min-h-screen md:bg-gray-200 bg-gray-50 h-screen w-full">
+      <div className="w-full h-full md:max-w-sm md:h-[800px] md:max-h-[90vh] bg-gray-50 md:rounded-3xl md:shadow-2xl overflow-hidden relative flex flex-col">
+        <main className={`flex-grow overflow-hidden ${page === "inicio" ? "" : "pb-16"}`}>{renderPage()}</main>
+        {page !== "inicio" && <BottomNav activePage={page} setPage={setPage} />}
+      </div>
+    </div>
+  )
 }
+
+export default App

@@ -3,7 +3,7 @@
 import type React from "react"
 import { useState, useEffect, useMemo } from "react"
 import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS } from "../types"
-import { hymnService, speakerService } from "../services/mockData"
+import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
 
@@ -11,6 +11,8 @@ const AgendaCreationForm: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState("")
   const [allSpeakers, setAllSpeakers] = useState<Speaker[]>([])
   const [allHymns, setAllHymns] = useState<Hymn[]>([])
+  const [assignedSpeakers, setAssignedSpeakers] = useState<Speaker[]>([])
+  const [assignedHymns, setAssignedHymns] = useState<Hymn[]>([])
   const [loading, setLoading] = useState(false)
   const [sheetType, setSheetType] = useState<"speakers" | "hymns" | null>(null)
   const [sheetSearchTerm, setSheetSearchTerm] = useState("")
@@ -23,7 +25,7 @@ const AgendaCreationForm: React.FC = () => {
     const fetchData = async () => {
       setLoading(true)
       try {
-        const [speakersData, hymnsData] = await Promise.all([speakerService.getSpeakers(), hymnService.getHymns()])
+        const [speakersData, hymnsData] = await Promise.all([apiService.speaker.getSpeakers(), apiService.hymn.getHymns()])
         setAllSpeakers(speakersData)
         setAllHymns(hymnsData)
       } catch (error) {
@@ -35,18 +37,42 @@ const AgendaCreationForm: React.FC = () => {
     fetchData()
   }, [])
 
-  const assignedSpeakers = useMemo(
+  // Cargar asignaciones cuando se selecciona una fecha
+  useEffect(() => {
+    const fetchAssignments = async () => {
+      if (!selectedDate) {
+        setAssignedSpeakers([])
+        setAssignedHymns([])
+        return
+      }
+      
+      setLoading(true)
+      try {
+        const [speakersData, hymnsData] = await Promise.all([
+          apiService.speaker.getSpeakersWithAssignments(selectedDate),
+          apiService.hymn.getHymnsWithAssignments(selectedDate)
+        ])
+        setAssignedSpeakers(speakersData)
+        setAssignedHymns(hymnsData)
+      } catch (error) {
+        console.error("Failed to fetch assignments", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchAssignments()
+  }, [selectedDate])
+
+  const sortedAssignedSpeakers = useMemo(
     () =>
-      allSpeakers
-        .filter((s) => s.assignedDate === selectedDate)
+      assignedSpeakers
         .sort((a, b) => (a.order || Number.POSITIVE_INFINITY) - (b.order || Number.POSITIVE_INFINITY)),
-    [allSpeakers, selectedDate],
+    [assignedSpeakers],
   )
 
-  const assignedHymns = useMemo(
+  const sortedAssignedHymns = useMemo(
     () =>
-      allHymns
-        .filter((h) => h.assignedDate === selectedDate)
+      assignedHymns
         .sort((a, b) => {
           const orderA = HYMN_ORDERS.indexOf(a.order!)
           const orderB = HYMN_ORDERS.indexOf(b.order!)
@@ -54,7 +80,7 @@ const AgendaCreationForm: React.FC = () => {
             (orderA === -1 ? Number.POSITIVE_INFINITY : orderA) - (orderB === -1 ? Number.POSITIVE_INFINITY : orderB)
           )
         }),
-    [allHymns, selectedDate],
+    [assignedHymns],
   )
 
   const availableSpeakers = useMemo(() => allSpeakers.filter((s) => !s.assignedDate), [allSpeakers])
@@ -85,12 +111,16 @@ const AgendaCreationForm: React.FC = () => {
 
     if (sheetType === "speakers") {
       const s = item as Speaker
-      const updated = await speakerService.updateSpeaker(s.id, { assignedDate: selectedDate })
+      const updated = await apiService.speaker.updateSpeaker(s.id, { assignedDate: selectedDate })
       setAllSpeakers((prev) => prev.map((p) => (p.id === s.id ? updated : p)))
+      // Actualizar asignaciones
+      setAssignedSpeakers((prev) => [...prev, updated])
     } else {
       const h = item as Hymn
-      const updated = await hymnService.updateHymn(h.id, { assignedDate: selectedDate })
+      const updated = await apiService.hymn.updateHymn(h.id, { assignedDate: selectedDate })
       setAllHymns((prev) => prev.map((p) => (p.id === h.id ? updated : p)))
+      // Actualizar asignaciones
+      setAssignedHymns((prev) => [...prev, updated])
     }
     setSheetType(null)
     setSheetSearchTerm("")
@@ -99,7 +129,7 @@ const AgendaCreationForm: React.FC = () => {
   const handleUpdateSpeaker = async (id: number, updates: Partial<Speaker>) => {
     setAllSpeakers((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)))
     try {
-      await speakerService.updateSpeaker(id, updates)
+      await apiService.speaker.updateSpeaker(id, updates)
     } catch (error) {
       console.error("Failed to update speaker", error)
     }
@@ -108,7 +138,7 @@ const AgendaCreationForm: React.FC = () => {
   const handleUpdateHymn = async (id: number, updates: Partial<Hymn>) => {
     setAllHymns((prev) => prev.map((h) => (h.id === id ? { ...h, ...updates } : h)))
     try {
-      await hymnService.updateHymn(id, updates)
+      await apiService.hymn.updateHymn(id, updates)
     } catch (error) {
       console.error("Failed to update hymn", error)
     }
@@ -133,7 +163,7 @@ const AgendaCreationForm: React.FC = () => {
     e.preventDefault()
     if (draggedSpeakerId === null || draggedSpeakerId === targetId) return
 
-    const currentList = [...assignedSpeakers]
+    const currentList = [...sortedAssignedSpeakers]
     const dragIndex = currentList.findIndex((s) => s.id === draggedSpeakerId)
     const targetIndex = currentList.findIndex((s) => s.id === targetId)
 
@@ -151,7 +181,7 @@ const AgendaCreationForm: React.FC = () => {
         const globalIndex = newAllSpeakers.findIndex((as) => as.id === s.id)
         if (globalIndex !== -1) {
           newAllSpeakers[globalIndex] = { ...newAllSpeakers[globalIndex], order: newOrder }
-          updates.push(speakerService.updateSpeaker(s.id, { order: newOrder }))
+          updates.push(apiService.speaker.updateSpeaker(s.id, { order: newOrder }))
         }
       }
     })
@@ -170,7 +200,7 @@ const AgendaCreationForm: React.FC = () => {
     e.preventDefault()
     if (draggedHymnId === null || draggedHymnId === targetId) return
 
-    const currentList = [...assignedHymns]
+    const currentList = [...sortedAssignedHymns]
     const dragIndex = currentList.findIndex((h) => h.id === draggedHymnId)
     const targetIndex = currentList.findIndex((h) => h.id === targetId)
 
@@ -188,7 +218,7 @@ const AgendaCreationForm: React.FC = () => {
         const globalIndex = newAllHymns.findIndex((ah) => ah.id === h.id)
         if (globalIndex !== -1) {
           newAllHymns[globalIndex] = { ...newAllHymns[globalIndex], order: newOrder }
-          updates.push(hymnService.updateHymn(h.id, { order: newOrder }))
+          updates.push(apiService.hymn.updateHymn(h.id, { order: newOrder }))
         }
       }
     })
@@ -326,8 +356,8 @@ const AgendaCreationForm: React.FC = () => {
           <div className="space-y-2">
             {loading ? (
               <p className="text-sm text-gray-500">Buscando...</p>
-            ) : assignedSpeakers.length > 0 ? (
-              assignedSpeakers.map((speaker) => (
+            ) : sortedAssignedSpeakers.length > 0 ? (
+              sortedAssignedSpeakers.map((speaker) => (
                 <AgendaSpeakerItem
                   key={speaker.id}
                   speaker={speaker}
@@ -367,8 +397,8 @@ const AgendaCreationForm: React.FC = () => {
           <div className="space-y-2">
             {loading ? (
               <p className="text-sm text-gray-500">Buscando...</p>
-            ) : assignedHymns.length > 0 ? (
-              assignedHymns.map((hymn) => (
+            ) : sortedAssignedHymns.length > 0 ? (
+              sortedAssignedHymns.map((hymn) => (
                 <AgendaHymnItem
                   key={hymn.id}
                   hymn={hymn}

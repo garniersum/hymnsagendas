@@ -3,7 +3,7 @@
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { type Hymn, type HymnOrder, HYMN_ORDERS } from "../types"
-import { hymnService } from "../services/mockData"
+import { apiService } from "../services/apiService"
 import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaHymnItem } from "./agenda-items"
@@ -14,16 +14,21 @@ export const HymnsScreen: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedHymnId, setSelectedHymnId] = useState<number | null>(null)
-  const [showAvailableHymns, setShowAvailableHymns] = useState(false)
+  const [showUnassignedHymns, setShowUnassignedHymns] = useState(false)
   const [draggedHymnId, setDraggedHymnId] = useState<number | null>(null)
   const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
 
   useEffect(() => {
     const fetchHymns = async () => {
       setLoading(true)
-      const data = await hymnService.getHymns()
-      setHymns(data)
-      setLoading(false)
+      try {
+        const data = await apiService.hymn.getHymns()
+        setHymns(data)
+      } catch (error) {
+        console.error("Failed to fetch hymns", error)
+      } finally {
+        setLoading(false)
+      }
     }
     fetchHymns()
   }, [])
@@ -33,29 +38,29 @@ export const HymnsScreen: React.FC = () => {
   }, [])
 
   const handleUpdateHymn = useCallback(async (id: number, updates: Partial<Hymn>) => {
-    const updatedHymn = await hymnService.updateHymn(id, updates)
+    const updatedHymn = await apiService.hymn.updateHymn(id, updates)
     setHymns((currentHymns) => currentHymns.map((h) => (h.id === id ? updatedHymn : h)))
   }, [])
 
-  const { available, scheduled, used } = useMemo(() => {
+  const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
     const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
-    const available = hymns.filter((h) => !h.assignedDate)
+    const unassigned = hymns.filter((h) => !h.assignedDate)
     const scheduled = hymns.filter((h) => h.assignedDate && h.assignedDate >= todayStr)
     const used = hymns.filter((h) => h.assignedDate && h.assignedDate < todayStr)
 
-    return { available, scheduled, used }
+    return { unassigned, scheduled, used }
   }, [hymns])
 
   const filteredAvailableHymns = useMemo(() => {
-    return available
+    return unassigned
       .filter(
         (hymn) =>
           hymn.title.toLowerCase().includes(searchTerm.toLowerCase()) || hymn.number.toString().includes(searchTerm),
       )
       .sort((a, b) => a.number - b.number)
-  }, [available, searchTerm])
+  }, [unassigned, searchTerm])
 
   const groupedUsedHymns = useMemo(() => {
     const grouped = used.reduce(
@@ -134,7 +139,7 @@ export const HymnsScreen: React.FC = () => {
         const globalIndex = newAllHymns.findIndex((gh) => gh.id === h.id)
         if (globalIndex !== -1) {
           newAllHymns[globalIndex] = { ...newAllHymns[globalIndex], order: newOrder }
-          updates.push(hymnService.updateHymn(h.id, { order: newOrder }))
+          updates.push(apiService.hymn.updateHymn(h.id, { order: newOrder }))
         }
       }
     })
@@ -201,9 +206,9 @@ export const HymnsScreen: React.FC = () => {
               ))}
             </div>
 
-            {showAvailableHymns && (
+            {showUnassignedHymns && (
               <>
-                <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowAvailableHymns(false)} />
+                <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowUnassignedHymns(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
                   <div className="p-4 border-b border-gray-100">
                     <div className="relative">
@@ -263,20 +268,20 @@ export const HymnsScreen: React.FC = () => {
             ))}
           </div>
         )}
-        {activeTab === "disponibles" && !showAvailableHymns && (
+        {activeTab === "disponibles" && !showUnassignedHymns && (
           <button
-            onClick={() => setShowAvailableHymns(true)}
+            onClick={() => setShowUnassignedHymns(true)}
             className="absolute bottom-6 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
-            aria-label="Mostrar himnos disponibles"
+            aria-label="Mostrar himnos sin asignar"
           >
             <PlusIcon className="w-6 h-6" />
           </button>
         )}
-        {activeTab === "disponibles" && showAvailableHymns && (
+        {activeTab === "disponibles" && showUnassignedHymns && (
           <button
-            onClick={() => setShowAvailableHymns(false)}
+            onClick={() => setShowUnassignedHymns(false)}
             className="absolute bottom-6 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
-            aria-label="Ocultar himnos disponibles"
+            aria-label="Ocultar himnos sin asignar"
           >
             Ocultar
           </button>
@@ -311,11 +316,19 @@ interface EditableHymnItemProps {
 
 const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isSelected, onSelect }) => {
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onUpdate(hymn.id, { assignedDate: e.target.value || null })
+    // Guardar fecha junto con el orden actual
+    onUpdate(hymn.id, { 
+      assignedDate: e.target.value || null,
+      order: hymn.order 
+    })
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onUpdate(hymn.id, { order: (e.target.value as HymnOrder) || null })
+    // Guardar orden junto con la fecha actual
+    onUpdate(hymn.id, { 
+      order: (e.target.value as HymnOrder) || null,
+      assignedDate: hymn.assignedDate 
+    })
   }
 
   return (
