@@ -7,8 +7,12 @@ import { apiService } from "../services/apiService"
 import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaHymnItem } from "./agenda-items"
+import { useToast } from "@/hooks/use-toast"
+import DatePicker from "react-datepicker"
+import "react-datepicker/dist/react-datepicker.css"
 
 export const HymnsScreen: React.FC = () => {
+  const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [hymns, setHymns] = useState<Hymn[]>([])
   const [loading, setLoading] = useState(true)
@@ -315,10 +319,10 @@ interface EditableHymnItemProps {
 }
 
 const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isSelected, onSelect }) => {
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDateChange = (date: Date | null) => {
     // Guardar fecha junto con el orden actual
     onUpdate(hymn.id, { 
-      assignedDate: e.target.value || null,
+      assignedDate: date ? date.toISOString().split('T')[0] : null,
       order: hymn.order 
     })
   }
@@ -338,11 +342,17 @@ const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isS
       </div>
       {isSelected && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <input
-            type="date"
-            className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 placeholder-gray-200"
-            value={hymn.assignedDate || ""}
+          <DatePicker
+            selected={hymn.assignedDate ? new Date(hymn.assignedDate) : null}
             onChange={handleDateChange}
+            disabled={!hymn.order}
+            className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 disabled:opacity-50 disabled:cursor-not-allowed w-full"
+            dateFormat="yyyy-MM-dd"
+            placeholderText="Seleccionar fecha"
+            isClearable
+            showMonthDropdown
+            showYearDropdown
+            dropdownMode="select"
           />
           <select
             className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500"

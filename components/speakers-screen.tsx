@@ -7,8 +7,12 @@ import { apiService } from "../services/apiService"
 import { SearchIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaSpeakerItem } from "./agenda-items"
+import { useToast } from "@/hooks/use-toast"
+import DatePicker from "react-datepicker"
+import "react-datepicker/dist/react-datepicker.css"
 
 export const SpeakersScreen: React.FC = () => {
+  const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [speakers, setSpeakers] = useState<Speaker[]>([])
   const [loading, setLoading] = useState(true)
@@ -310,20 +314,20 @@ interface EditableSpeakerItemProps {
 }
 
 const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUpdate, isSelected, onSelect }) => {
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDateChange = (date: Date | null) => {
     // Guardar fecha junto con el orden actual
-    onUpdate(speaker.id, { 
-      assignedDate: e.target.value || null,
-      order: speaker.order 
+    onUpdate(speaker.id, {
+      assignedDate: date ? date.toISOString().split('T')[0] : null,
+      order: speaker.order
     })
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value ? (Number.parseInt(e.target.value, 10) as SpeakerOrder) : null
     // Guardar orden junto con la fecha actual
-    onUpdate(speaker.id, { 
+    onUpdate(speaker.id, {
       order: value,
-      assignedDate: speaker.assignedDate 
+      assignedDate: speaker.assignedDate
     })
   }
 
@@ -367,11 +371,17 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
             />
           </div>
           <div className="flex gap-2">
-            <input
-              type="date"
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400"
-              value={speaker.assignedDate || ""}
+            <DatePicker
+              selected={speaker.assignedDate ? new Date(speaker.assignedDate) : null}
               onChange={handleDateChange}
+              disabled={!speaker.order}
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+              dateFormat="yyyy-MM-dd"
+              placeholderText="Seleccionar fecha"
+              isClearable
+              showMonthDropdown
+              showYearDropdown
+              dropdownMode="select"
             />
             <select
               className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none"
