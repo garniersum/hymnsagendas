@@ -2,13 +2,13 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo } from "react"
-import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS } from "../types"
+import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda } from "../types"
 import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
 
-const AgendaCreationForm: React.FC = () => {
-  const [selectedDate, setSelectedDate] = useState("")
+const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
+  const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
   const [allSpeakers, setAllSpeakers] = useState<Speaker[]>([])
   const [allHymns, setAllHymns] = useState<Hymn[]>([])
   const [assignedSpeakers, setAssignedSpeakers] = useState<Speaker[]>([])
@@ -20,6 +20,16 @@ const AgendaCreationForm: React.FC = () => {
   const [draggedHymnId, setDraggedHymnId] = useState<number | null>(null)
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
+  const [tip, setTip] = useState(existingAgenda?.tip || "")
+  const [conducting, setConducting] = useState(existingAgenda?.conducting || "")
+  const [presiding, setPresiding] = useState(existingAgenda?.presiding || "")
+  const [isBarrio, setIsBarrio] = useState(existingAgenda?.is_barrio || false)
+  const [isRama, setIsRama] = useState(existingAgenda?.is_rama || false)
+  const [isEstaca, setIsEstaca] = useState(existingAgenda?.is_estaca || false)
+  const [isDistrito, setIsDistrito] = useState(existingAgenda?.is_distrito || false)
+  const [asuntosBarrio, setAsuntosBarrio] = useState(existingAgenda?.asuntos_barrio || false)
+  const [asuntosEstaca, setAsuntosEstaca] = useState(existingAgenda?.asuntos_estaca || false)
+  const [domingoTestimonios, setDomingoTestimonios] = useState(existingAgenda?.domingo_testimonios || false)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -232,13 +242,15 @@ const AgendaCreationForm: React.FC = () => {
     }
   }
 
-  const CheckboxItem: React.FC<{ label: string }> = ({ label }) => (
+  const CheckboxItem: React.FC<{ label: string; checked: boolean; onChange: (checked: boolean) => void }> = ({ label, checked, onChange }) => (
     <div className="flex items-center">
       <input
         id={`agenda-${label}`}
         name={label}
         type="checkbox"
         className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
       />
       <label htmlFor={`agenda-${label}`} className="ml-2 block text-sm text-gray-700">
         {label}
@@ -308,13 +320,15 @@ const AgendaCreationForm: React.FC = () => {
           type="text"
           placeholder="Tip de agenda"
           className="w-full px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          value={tip}
+          onChange={(e) => setTip(e.target.value)}
         />
 
         <div className="grid grid-cols-2 gap-4">
-          <CheckboxItem label="Barrio" />
-          <CheckboxItem label="Rama" />
-          <CheckboxItem label="Estaca" />
-          <CheckboxItem label="Distrito" />
+          <CheckboxItem label="Barrio" checked={isBarrio} onChange={setIsBarrio} />
+          <CheckboxItem label="Rama" checked={isRama} onChange={setIsRama} />
+          <CheckboxItem label="Estaca" checked={isEstaca} onChange={setIsEstaca} />
+          <CheckboxItem label="Distrito" checked={isDistrito} onChange={setIsDistrito} />
         </div>
 
         <div className="space-y-4">
@@ -322,18 +336,22 @@ const AgendaCreationForm: React.FC = () => {
             type="text"
             placeholder="Dirige"
             className="w-full px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            value={conducting}
+            onChange={(e) => setConducting(e.target.value)}
           />
           <input
             type="text"
             placeholder="Preside"
             className="w-full px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            value={presiding}
+            onChange={(e) => setPresiding(e.target.value)}
           />
         </div>
 
         <div className="space-y-2">
-          <CheckboxItem label="Asuntos de barrio" />
-          <CheckboxItem label="Asuntos de estaca" />
-          <CheckboxItem label="Domingo de testimonios" />
+          <CheckboxItem label="Asuntos de barrio" checked={asuntosBarrio} onChange={setAsuntosBarrio} />
+          <CheckboxItem label="Asuntos de estaca" checked={asuntosEstaca} onChange={setAsuntosEstaca} />
+          <CheckboxItem label="Domingo de testimonios" checked={domingoTestimonios} onChange={setDomingoTestimonios} />
         </div>
 
         <div>
@@ -418,10 +436,59 @@ const AgendaCreationForm: React.FC = () => {
           </div>
         </div>
 
-        <div className="absolute bottom-20 left-4 right-4 z-10">
-          <button className="w-full bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-sm font-medium">
+        <div className="absolute bottom-20 left-4 right-4 z-10 flex gap-2">
+          {onCancel && (
+            <button
+              onClick={onCancel}
+              className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-sm font-medium"
+            >
+              <span>Cancelar</span>
+            </button>
+          )}
+          <button
+            onClick={async () => {
+              if (!selectedDate) {
+                alert("Por favor selecciona una fecha primero.")
+                return
+              }
+              
+              try {
+                setLoading(true)
+                const agendaData = {
+                  date: selectedDate,
+                  conducting: conducting || null,
+                  presiding: presiding || null,
+                  meeting_type: tip || null,
+                  is_barrio: isBarrio,
+                  is_rama: isRama,
+                  is_estaca: isEstaca,
+                  is_distrito: isDistrito,
+                  asuntos_barrio: asuntosBarrio,
+                  asuntos_estaca: asuntosEstaca,
+                  domingo_testimonios: domingoTestimonios,
+                  tip: tip || null
+                }
+                
+                if (existingAgenda) {
+                  await apiService.agenda.updateAgenda(existingAgenda.id, agendaData)
+                } else {
+                  await apiService.agenda.createAgenda(agendaData)
+                }
+                
+                if (onCancel) {
+                  onCancel()
+                }
+              } catch (error) {
+                console.error("Failed to save agenda", error)
+                alert("Error al guardar la agenda")
+              } finally {
+                setLoading(false)
+              }
+            }}
+            className="flex-1 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-sm font-medium"
+          >
             <PlusIcon className="w-5 h-5" />
-            <span>Añadir</span>
+            <span>{existingAgenda ? "Guardar" : "Añadir"}</span>
           </button>
         </div>
 
@@ -498,28 +565,105 @@ const AgendaCreationForm: React.FC = () => {
   )
 }
 
+const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ agenda, onClick }) => {
+  const formattedDate = new Date(agenda.date + "T00:00:00").toLocaleDateString("es-ES", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })
+
+  const details = [
+    agenda.meeting_type,
+    agenda.presiding && `Preside: ${agenda.presiding}`,
+    agenda.conducting && `Dirige: ${agenda.conducting}`,
+  ]
+    .filter(Boolean)
+    .join(" • ")
+
+  return (
+    <div
+      onClick={onClick}
+      className="flex items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors mb-3"
+    >
+      <div className="bg-gray-200 rounded p-2 flex-shrink-0 mr-4">
+        <CalendarIcon className="w-6 h-6 text-gray-600" />
+      </div>
+      <div className="flex-grow">
+        <p className="font-bold text-gray-800 capitalize">{formattedDate}</p>
+        {details && <p className="text-sm text-gray-500">{details}</p>}
+      </div>
+    </div>
+  )
+}
+
 export const AgendaScreen: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false)
+  const [editingAgenda, setEditingAgenda] = useState<Agenda | null>(null)
+  const [agendas, setAgendas] = useState<Agenda[]>([])
+  const [loading, setLoading] = useState(true)
 
-  if (isCreating) {
-    return <AgendaCreationForm />
+  useEffect(() => {
+    const fetchAgendas = async () => {
+      setLoading(true)
+      try {
+        const data = await apiService.agenda.getAgendas()
+        // Ordenar por más recientes primero
+        const sorted = data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        setAgendas(sorted)
+      } catch (error) {
+        console.error("Failed to fetch agendas", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchAgendas()
+  }, [])
+
+  if (isCreating || editingAgenda) {
+    return (
+      <AgendaCreationForm
+        existingAgenda={editingAgenda || undefined}
+        onCancel={() => {
+          setIsCreating(false)
+          setEditingAgenda(null)
+        }}
+      />
+    )
   }
 
   return (
-    <div className="p-4 flex flex-col items-center justify-center h-full relative">
-      <div className="flex flex-col items-center text-center">
-        <CalendarIcon className="w-24 h-24 text-gray-300 mb-4" />
-        <h1 className="text-2xl font-bold text-gray-800">Agenda</h1>
-        <p className="text-gray-500 text-center mt-2">Crea nuevas agendas</p>
+    <div className="p-4 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold text-gray-800">Agendas</h1>
+        <button
+          onClick={() => setIsCreating(true)}
+          className="bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform"
+          aria-label="Crear nueva agenda"
+        >
+          <PlusIcon className="w-6 h-6" />
+        </button>
       </div>
-      <button
-        onClick={() => setIsCreating(true)}
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-sm font-medium"
-        aria-label="Crear nueva agenda"
-      >
-        <PlusIcon className="w-5 h-5" />
-        <span>Crear nueva</span>
-      </button>
+
+      {loading ? (
+        <p className="text-center text-gray-500 mt-8">Cargando agendas...</p>
+      ) : agendas.length > 0 ? (
+        <div className="flex-grow overflow-y-auto pb-20">
+          {agendas.map((agenda) => (
+            <AgendaListItem
+              key={agenda.id}
+              agenda={agenda}
+              onClick={() => setEditingAgenda(agenda)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center flex-grow text-center">
+          <CalendarIcon className="w-24 h-24 text-gray-300 mb-4" />
+          <h2 className="text-xl font-bold text-gray-800">No hay agendas</h2>
+          <p className="text-gray-500 text-center mt-2">Crea tu primera agenda</p>
+        </div>
+      )}
     </div>
   )
 }
