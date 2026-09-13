@@ -575,7 +575,6 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ age
 
   const details = [
     agenda.meeting_type,
-    agenda.presiding && `Preside: ${agenda.presiding}`,
     agenda.conducting && `Dirige: ${agenda.conducting}`,
   ]
     .filter(Boolean)

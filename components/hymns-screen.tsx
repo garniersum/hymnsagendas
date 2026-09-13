@@ -162,7 +162,7 @@ export const HymnsScreen: React.FC = () => {
       <div className="p-4 bg-white shadow-md sticky top-0 z-10">
         <div className="flex border-b">
           <TabButton
-            title="Disponibles"
+            title="Asignados"
             isActive={activeTab === "disponibles"}
             onClick={() => setActiveTab("disponibles")}
           />

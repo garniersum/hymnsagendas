@@ -10,11 +10,11 @@ import { AgendaScreen } from "../components/agenda-screen"
 import { BottomNav } from "../components/bottom-nav"
 
 const App: React.FC = () => {
-  const [page, setPage] = useState<Page>("inicio")
+  const [page, setPage] = useState<Page>("agenda")
 
   const renderPage = () => {
     switch (page) {
-      case "inicio":
+      case "perfil":
         return <HomeScreen setPage={setPage} />
       case "himnos":
         return <HymnsScreen />
@@ -30,8 +30,8 @@ const App: React.FC = () => {
   return (
     <div className="md:flex md:justify-center md:items-center md:min-h-screen md:bg-gray-200 bg-gray-50 h-screen w-full">
       <div className="w-full h-full md:max-w-sm md:h-[800px] md:max-h-[90vh] bg-gray-50 md:rounded-3xl md:shadow-2xl overflow-hidden relative flex flex-col">
-        <main className={`flex-grow overflow-hidden ${page === "inicio" ? "" : "pb-16"}`}>{renderPage()}</main>
-        {page !== "inicio" && <BottomNav activePage={page} setPage={setPage} />}
+        <main className={`flex-grow overflow-hidden ${page === "perfil" ? "" : "pb-16"}`}>{renderPage()}</main>
+        {page !== "perfil" && <BottomNav activePage={page} setPage={setPage} />}
       </div>
     </div>
   )

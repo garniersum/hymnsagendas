@@ -11,10 +11,11 @@ interface BottomNavProps {
 
 export const BottomNav: React.FC<BottomNavProps> = ({ activePage, setPage }) => {
   const navItems: { page: Page; label: string; icon: React.ReactNode }[] = [
-    { page: "inicio", label: "Inicio", icon: <HomeIcon className="w-6 h-6" /> },
+    { page: "agenda", label: "Home", icon: <CalendarIcon className="w-6 h-6" /> },
     { page: "himnos", label: "Himnos", icon: <MusicNoteIcon className="w-6 h-6" /> },
     { page: "discursantes", label: "Discursantes", icon: <UserGroupIcon className="w-6 h-6" /> },
-    { page: "agenda", label: "Agenda", icon: <CalendarIcon className="w-6 h-6" /> },
+    { page: "perfil", label: "Perfil", icon: <UserGroupIcon className="w-6 h-6" /> },
+    //{ page: "agenda", label: "Agenda", icon: <CalendarIcon className="w-6 h-6" /> },
   ]
 
   return (

@@ -155,7 +155,7 @@ export const SpeakersScreen: React.FC = () => {
       <div className="p-4 bg-white shadow-md sticky top-0 z-10">
         <div className="flex border-b">
           <TabButton
-            title="Sin discursar"
+            title="Asignados"
             isActive={activeTab === "disponibles"}
             onClick={() => setActiveTab("disponibles")}
           />
