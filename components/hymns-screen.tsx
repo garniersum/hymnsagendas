@@ -273,7 +273,7 @@ export const HymnsScreen: React.FC = () => {
         {activeTab === "disponibles" && !showUnassignedHymns && (
           <button
             onClick={() => setShowUnassignedHymns(true)}
-            className="absolute bottom-6 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+            className="absolute bottom-24 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
             aria-label="Mostrar himnos sin asignar"
           >
             <PlusIcon className="w-6 h-6" />
@@ -282,7 +282,7 @@ export const HymnsScreen: React.FC = () => {
         {activeTab === "disponibles" && showUnassignedHymns && (
           <button
             onClick={() => setShowUnassignedHymns(false)}
-            className="absolute bottom-6 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
+            className="absolute bottom-24 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
             aria-label="Ocultar himnos sin asignar"
           >
             Ocultar

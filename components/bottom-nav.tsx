@@ -2,7 +2,7 @@
 
 import type React from "react"
 import type { Page } from "../types"
-import { HomeIcon, MusicNoteIcon, UserGroupIcon, CalendarIcon } from "./icons"
+import { UserIcon, MusicNoteIcon, UserGroupIcon, CalendarIcon } from "./icons"
 
 interface BottomNavProps {
   activePage: Page
@@ -14,7 +14,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activePage, setPage }) => 
     { page: "agenda", label: "Home", icon: <CalendarIcon className="w-6 h-6" /> },
     { page: "himnos", label: "Himnos", icon: <MusicNoteIcon className="w-6 h-6" /> },
     { page: "discursantes", label: "Discursantes", icon: <UserGroupIcon className="w-6 h-6" /> },
-    { page: "perfil", label: "Perfil", icon: <UserGroupIcon className="w-6 h-6" /> },
+    { page: "perfil", label: "Perfil", icon: <UserIcon className="w-6 h-6" /> },
     //{ page: "agenda", label: "Agenda", icon: <CalendarIcon className="w-6 h-6" /> },
   ]
 
