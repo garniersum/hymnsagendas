@@ -7,12 +7,10 @@ import { apiService } from "../services/apiService"
 import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaHymnItem } from "./agenda-items"
-import { useToast } from "@/hooks/use-toast"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 
 export const HymnsScreen: React.FC = () => {
-  const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [hymns, setHymns] = useState<Hymn[]>([])
   const [loading, setLoading] = useState(true)
