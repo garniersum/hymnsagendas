@@ -436,7 +436,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </div>
         </div>
 
-        <div className="absolute bottom-14 left-4 right-4 z-10 flex gap-2">
+        <div className="absolute bottom-18 left-4 right-4 z-10 flex gap-2">
           {onCancel && (
             <button
               onClick={onCancel}
