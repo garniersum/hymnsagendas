@@ -7,6 +7,61 @@ import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
 
+const AGENDA_TYPES = ["Reunión sacramental", "Servicio bautismal", "Conferencia", "Noche de hogar"] as const
+const LEADER_OPTIONS = ["Obispo Jalel", "Carlos Perez", "Carlos Gomez"] as const
+const UNIT_OPTIONS = [
+  { value: "barrio", label: "Barrio" },
+  { value: "rama", label: "Rama" },
+  { value: "estaca", label: "Estaca" },
+  { value: "distrito", label: "Distrito" },
+] as const
+
+type UnitType = (typeof UNIT_OPTIONS)[number]["value"] | ""
+
+const pickAllowedValue = (value: string | null | undefined, options: readonly string[]) =>
+  value && options.includes(value) ? value : ""
+
+const pickUnitType = (agenda?: Agenda): UnitType => {
+  if (agenda?.is_barrio) return "barrio"
+  if (agenda?.is_rama) return "rama"
+  if (agenda?.is_estaca) return "estaca"
+  if (agenda?.is_distrito) return "distrito"
+  return ""
+}
+
+const LabeledSelect: React.FC<{
+  id: string
+  label: string
+  value: string
+  options: readonly string[]
+  onChange: (value: string) => void
+}> = ({ id, label, value, options, onChange }) => (
+  <label
+    htmlFor={id}
+    className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
+  >
+    <span className="block text-sm font-semibold text-gray-900">{label}</span>
+    <div className="relative mt-0.5">
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${
+          value ? "text-gray-900" : "text-gray-400"
+        }`}
+      >
+        <option value=""></option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      <ChevronDownIcon className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+    </div>
+  </label>
+)
+
 const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
   const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
   const [allSpeakers, setAllSpeakers] = useState<Speaker[]>([])
@@ -20,13 +75,10 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   const [draggedHymnId, setDraggedHymnId] = useState<number | null>(null)
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
-  const [tip, setTip] = useState(existingAgenda?.tip || "")
-  const [conducting, setConducting] = useState(existingAgenda?.conducting || "")
-  const [presiding, setPresiding] = useState(existingAgenda?.presiding || "")
-  const [isBarrio, setIsBarrio] = useState(existingAgenda?.is_barrio || false)
-  const [isRama, setIsRama] = useState(existingAgenda?.is_rama || false)
-  const [isEstaca, setIsEstaca] = useState(existingAgenda?.is_estaca || false)
-  const [isDistrito, setIsDistrito] = useState(existingAgenda?.is_distrito || false)
+  const [meetingType, setMeetingType] = useState(pickAllowedValue(existingAgenda?.meeting_type, AGENDA_TYPES))
+  const [conducting, setConducting] = useState(pickAllowedValue(existingAgenda?.conducting, LEADER_OPTIONS))
+  const [presiding, setPresiding] = useState(pickAllowedValue(existingAgenda?.presiding, LEADER_OPTIONS))
+  const [unitType, setUnitType] = useState<UnitType>(pickUnitType(existingAgenda))
   const [asuntosBarrio, setAsuntosBarrio] = useState(existingAgenda?.asuntos_barrio || false)
   const [asuntosEstaca, setAsuntosEstaca] = useState(existingAgenda?.asuntos_estaca || false)
   const [domingoTestimonios, setDomingoTestimonios] = useState(existingAgenda?.domingo_testimonios || false)
@@ -258,6 +310,22 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     </div>
   )
 
+  const RadioItem: React.FC<{ label: string; value: UnitType; checked: boolean }> = ({ label, value, checked }) => (
+    <div className="flex items-center">
+      <input
+        id={`agenda-unit-${value}`}
+        name="agenda-unit"
+        type="radio"
+        className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
+        checked={checked}
+        onChange={() => setUnitType(value)}
+      />
+      <label htmlFor={`agenda-unit-${value}`} className="ml-2 block text-sm text-gray-700">
+        {label}
+      </label>
+    </div>
+  )
+
   const SpeakerItemContent: React.FC<{ speaker: Speaker; showIcon?: boolean; showTopic?: boolean }> = ({
     speaker,
     showIcon = true,
@@ -316,35 +384,39 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           <ChevronDownIcon className="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
 
-        <input
-          type="text"
-          placeholder="Tip de agenda"
-          className="w-full px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          value={tip}
-          onChange={(e) => setTip(e.target.value)}
+        <LabeledSelect
+          id="agenda-meeting-type"
+          label="Tipo de agenda"
+          value={meetingType}
+          options={AGENDA_TYPES}
+          onChange={setMeetingType}
         />
 
         <div className="grid grid-cols-2 gap-4">
-          <CheckboxItem label="Barrio" checked={isBarrio} onChange={setIsBarrio} />
-          <CheckboxItem label="Rama" checked={isRama} onChange={setIsRama} />
-          <CheckboxItem label="Estaca" checked={isEstaca} onChange={setIsEstaca} />
-          <CheckboxItem label="Distrito" checked={isDistrito} onChange={setIsDistrito} />
+          {UNIT_OPTIONS.map((option) => (
+            <RadioItem
+              key={option.value}
+              label={option.label}
+              value={option.value}
+              checked={unitType === option.value}
+            />
+          ))}
         </div>
 
         <div className="space-y-4">
-          <input
-            type="text"
-            placeholder="Dirige"
-            className="w-full px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <LabeledSelect
+            id="agenda-conducting"
+            label="Dirige"
             value={conducting}
-            onChange={(e) => setConducting(e.target.value)}
+            options={LEADER_OPTIONS}
+            onChange={setConducting}
           />
-          <input
-            type="text"
-            placeholder="Preside"
-            className="w-full px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <LabeledSelect
+            id="agenda-presiding"
+            label="Preside"
             value={presiding}
-            onChange={(e) => setPresiding(e.target.value)}
+            options={LEADER_OPTIONS}
+            onChange={setPresiding}
           />
         </div>
 
@@ -458,15 +530,15 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   date: selectedDate,
                   conducting: conducting || null,
                   presiding: presiding || null,
-                  meeting_type: tip || null,
-                  is_barrio: isBarrio,
-                  is_rama: isRama,
-                  is_estaca: isEstaca,
-                  is_distrito: isDistrito,
+                  meeting_type: meetingType || null,
+                  is_barrio: unitType === "barrio",
+                  is_rama: unitType === "rama",
+                  is_estaca: unitType === "estaca",
+                  is_distrito: unitType === "distrito",
                   asuntos_barrio: asuntosBarrio,
                   asuntos_estaca: asuntosEstaca,
                   domingo_testimonios: domingoTestimonios,
-                  tip: tip || null
+                  tip: null
                 }
                 
                 if (existingAgenda) {
