@@ -49,7 +49,9 @@ export const speakerService = {
         speakersWithAssignments.push({
           ...speaker,
           assignedDate: null,
-          order: null
+          order: null,
+          topic: null,
+          link: null
         })
       } else {
         // Encontrar la asignación más relevante
@@ -72,14 +74,18 @@ export const speakerService = {
           speakersWithAssignments.push({
             ...speaker,
             assignedDate: relevantAssignment.agendas.date,
-            order: relevantAssignment.order
+            order: relevantAssignment.order,
+            topic: relevantAssignment.topic || null,
+            link: relevantAssignment.link || null
           })
         } else {
           // Fallback: sin asignación
           speakersWithAssignments.push({
             ...speaker,
             assignedDate: null,
-            order: null
+            order: null,
+            topic: null,
+            link: null
           })
         }
       }
@@ -97,6 +103,8 @@ export const speakerService = {
         *,
         agenda_speakers!inner(
           order,
+          topic,
+          link,
           agendas!inner(date)
         )
       `)
@@ -108,7 +116,9 @@ export const speakerService = {
     return (data || []).map(speaker => ({
       ...speaker,
       assignedDate: date,
-      order: (speaker as any).agenda_speakers[0]?.order || null
+      order: (speaker as any).agenda_speakers[0]?.order || null,
+      topic: (speaker as any).agenda_speakers[0]?.topic || null,
+      link: (speaker as any).agenda_speakers[0]?.link || null
     }))
   },
 
@@ -162,7 +172,9 @@ export const speakerService = {
           usedSpeakers.push({
             ...speaker,
             assignedDate: assignment.agendas.date,
-            order: assignment.order
+            order: assignment.order,
+            topic: assignment.topic || null,
+            link: assignment.link || null
           })
         }
       }
@@ -198,7 +210,9 @@ export const speakerService = {
           scheduledSpeakers.push({
             ...speaker,
             assignedDate: assignment.agendas.date,
-            order: assignment.order
+            order: assignment.order,
+            topic: assignment.topic || null,
+            link: assignment.link || null
           })
         }
       }
@@ -258,7 +272,7 @@ export const speakerService = {
     return data
   },
 
-  // Actualizar discursante
+  // Actualizar discursante (solo campos básicos de la tabla speakers)
   updateSpeaker: async (id: number, updates: Partial<Omit<Speaker, 'id' | 'created_at' | 'updated_at'>>): Promise<Speaker> => {
     checkSupabaseConfig()
     const { data, error } = await supabase!
@@ -270,6 +284,18 @@ export const speakerService = {
 
     if (error) throw error
     return data
+  },
+
+  // Actualizar tema y link de discursante en agenda específica
+  updateSpeakerInAgenda: async (speakerId: number, agendaId: number, updates: { topic?: string | null; link?: string | null }): Promise<void> => {
+    checkSupabaseConfig()
+    const { error } = await supabase!
+      .from('agenda_speakers')
+      .update(updates)
+      .eq('speaker_id', speakerId)
+      .eq('agenda_id', agendaId)
+
+    if (error) throw error
   },
 
   // Eliminar discursante

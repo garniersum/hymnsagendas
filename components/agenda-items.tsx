@@ -8,19 +8,21 @@ import {
   type Sexo,
   type SpeakerOrder,
   type HymnOrder,
+  type AssignedSpeaker,
+  type AssignedHymn,
   HYMN_ORDERS,
   SPEAKER_ORDERS,
 } from "../types"
 import { MusicNoteIcon, ChevronDownIcon } from "./icons"
 
 interface AgendaSpeakerItemProps {
-  speaker: Speaker
+  speaker: AssignedSpeaker
   draggable?: boolean
   onDragStart?: (e: React.DragEvent) => void
   onDragOver?: (e: React.DragEvent) => void
   onDrop?: (e: React.DragEvent) => void
   isDragging?: boolean
-  onUpdate: (id: number, updates: Partial<Speaker>) => void
+  onUpdate: (id: number, updates: Partial<AssignedSpeaker>) => void
   isExpanded: boolean
   onToggleExpand: () => void
 }
@@ -123,13 +125,13 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
 }
 
 interface AgendaHymnItemProps {
-  hymn: Hymn
+  hymn: AssignedHymn
   draggable?: boolean
   onDragStart?: (e: React.DragEvent) => void
   onDragOver?: (e: React.DragEvent) => void
   onDrop?: (e: React.DragEvent) => void
   isDragging?: boolean
-  onUpdate: (id: number, updates: Partial<Hymn>) => void
+  onUpdate: (id: number, updates: Partial<AssignedHymn>) => void
   isExpanded: boolean
   onToggleExpand: () => void
 }

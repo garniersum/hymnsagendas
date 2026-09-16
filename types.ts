@@ -13,8 +13,8 @@ export interface Hymn {
   id: number;
   number: number;
   title: string;
-  assignedDate: string | null;
-  order: HymnOrder | null;
+  collection_id: number | null;
+  topic_id: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -27,11 +27,7 @@ export type Sexo = 'Hombre' | 'Mujer';
 export interface Speaker {
   id: number;
   name: string;
-  topic: string | null;
-  assignedDate: string | null;
-  order: SpeakerOrder | null;
   sexo: Sexo;
-  link?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -44,13 +40,37 @@ export interface AssignedHymn extends Hymn {
 export interface AssignedSpeaker extends Speaker {
   assignedDate: string | null;
   order: SpeakerOrder | null;
+  topic: string | null;
+  link: string | null;
+}
+
+export interface Leader {
+  id: number;
+  name: string;
+  role: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface HymnCollection {
+  id: number;
+  collection: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface HymnTopic {
+  id: number;
+  topic: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Agenda {
   id: number;
   date: string;
-  conducting: string | null;
-  presiding: string | null;
+  conducting_id: number | null;
+  presiding_id: number | null;
   meeting_type: string | null;
   is_barrio: boolean;
   is_rama: boolean;
@@ -59,9 +79,13 @@ export interface Agenda {
   asuntos_barrio: boolean;
   asuntos_estaca: boolean;
   domingo_testimonios: boolean;
-  tip: string | null;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface AgendaWithLeaders extends Agenda {
+  conducting_leader?: Leader;
+  presiding_leader?: Leader;
 }
 
 export interface AgendaHymn {
@@ -79,6 +103,8 @@ export interface AgendaSpeaker {
   agenda_id: number;
   speaker_id: number;
   order: SpeakerOrder | null;
+  topic: string | null;
+  link: string | null;
   speaker?: Speaker;
   created_at?: string;
   updated_at?: string;

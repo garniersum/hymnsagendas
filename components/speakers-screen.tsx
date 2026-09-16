@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { type Speaker, type Sexo, type SpeakerOrder, SPEAKER_ORDERS } from "../types"
+import { type Speaker, type Sexo, type SpeakerOrder, type AssignedSpeaker, SPEAKER_ORDERS } from "../types"
 import { apiService } from "../services/apiService"
 import { SearchIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
@@ -12,7 +12,7 @@ import "react-datepicker/dist/react-datepicker.css"
 
 export const SpeakersScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
-  const [speakers, setSpeakers] = useState<Speaker[]>([])
+  const [speakers, setSpeakers] = useState<AssignedSpeaker[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedSpeakerId, setSelectedSpeakerId] = useState<number | null>(null)
@@ -39,7 +39,7 @@ export const SpeakersScreen: React.FC = () => {
     setSelectedSpeakerId((prevId) => (prevId === id ? null : id))
   }, [])
 
-  const handleUpdateSpeaker = useCallback(async (id: number, updates: Partial<Speaker>) => {
+  const handleUpdateSpeaker = useCallback(async (id: number, updates: Partial<AssignedSpeaker>) => {
     const updatedSpeaker = await apiService.speaker.updateSpeaker(id, updates)
     setSpeakers((currentSpeakers) => currentSpeakers.map((s) => (s.id === id ? updatedSpeaker : s)))
   }, [])
@@ -87,13 +87,13 @@ export const SpeakersScreen: React.FC = () => {
         acc[date].push(speaker)
         return acc
       },
-      {} as Record<string, Speaker[]>,
+      {} as Record<string, AssignedSpeaker[]>,
     )
 
     return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
   }, [scheduled])
 
-  const sortSpeakersByOrder = (speakers: Speaker[]) => {
+  const sortSpeakersByOrder = (speakers: AssignedSpeaker[]) => {
     return [...speakers].sort((a, b) => (a.order || Number.POSITIVE_INFINITY) - (b.order || Number.POSITIVE_INFINITY))
   }
 
@@ -114,7 +114,7 @@ export const SpeakersScreen: React.FC = () => {
     const groupSpeakers = scheduledSpeakersGroups.find(([d]) => d === dateGroup)?.[1]
     if (!groupSpeakers) return
 
-    const currentList = sortSpeakersByOrder(groupSpeakers)
+    const currentList = sortSpeakersByOrder(groupSpeakers as AssignedSpeaker[])
     const dragIndex = currentList.findIndex((s) => s.id === draggedSpeakerId)
     const targetIndex = currentList.findIndex((s) => s.id === targetId)
 
@@ -182,10 +182,10 @@ export const SpeakersScreen: React.FC = () => {
                     })}
                   </h2>
                   <div className="space-y-2">
-                    {sortSpeakersByOrder(speakersInDate).map((speaker) => (
+                    {sortSpeakersByOrder(speakersInDate as AssignedSpeaker[]).map((speaker) => (
                       <AgendaSpeakerItem
                         key={speaker.id}
-                        speaker={speaker}
+                        speaker={speaker as AssignedSpeaker}
                         onUpdate={handleUpdateSpeaker}
                         isExpanded={expandedSpeakerId === speaker.id}
                         onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
@@ -253,9 +253,9 @@ export const SpeakersScreen: React.FC = () => {
                   })}
                 </h2>
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
-                  {sortSpeakersByOrder(speakersInDate).map((speaker) => (
+                  {sortSpeakersByOrder(speakersInDate as AssignedSpeaker[]).map((speaker) => (
                     <div key={speaker.id} className="p-3">
-                      <SpeakerItemContent speaker={speaker} />
+                      <SpeakerItemContent speaker={speaker as AssignedSpeaker} />
                     </div>
                   ))}
                 </div>
@@ -286,7 +286,7 @@ export const SpeakersScreen: React.FC = () => {
   )
 }
 
-const SpeakerItemContent: React.FC<{ speaker: Speaker; showIcon?: boolean; showTopic?: boolean }> = ({
+const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolean; showTopic?: boolean }> = ({
   speaker,
   showIcon = true,
   showTopic = true,
@@ -305,8 +305,8 @@ const SpeakerItemContent: React.FC<{ speaker: Speaker; showIcon?: boolean; showT
 )
 
 interface EditableSpeakerItemProps {
-  speaker: Speaker
-  onUpdate: (id: number, updates: Partial<Speaker>) => void
+  speaker: AssignedSpeaker
+  onUpdate: (id: number, updates: Partial<AssignedSpeaker>) => void
   isSelected: boolean
   onSelect: () => void
 }
@@ -347,7 +347,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
         <SpeakerItemContent
           speaker={speaker}
           showIcon={false}
-          showTopic={!isSelected && speaker.assignedDate !== null}
+          showTopic={!isSelected && speaker.assignedDate !== null && speaker.topic !== null}
         />
       </div>
       {isSelected && (

@@ -221,17 +221,7 @@ export const hymnService = {
     if (error) throw error
   },
 
-  // Actualizar orden de himno en agenda
-  updateHymnOrder: async (hymnId: number, agendaId: number, order: HymnOrder | null): Promise<void> => {
-    checkSupabaseConfig()
-    const { error } = await supabase!
-      .from('agenda_hymns')
-      .update({ order })
-      .eq('hymn_id', hymnId)
-      .eq('agenda_id', agendaId)
 
-    if (error) throw error
-  },
 
   // Remover himno de agenda
   removeFromAgenda: async (hymnId: number, agendaId: number): Promise<void> => {
@@ -270,6 +260,18 @@ export const hymnService = {
 
     if (error) throw error
     return data
+  },
+
+  // Actualizar orden de himno en agenda específica
+  updateHymnInAgenda: async (hymnId: number, agendaId: number, order: HymnOrder | null): Promise<void> => {
+    checkSupabaseConfig()
+    const { error } = await supabase!
+      .from('agenda_hymns')
+      .update({ order })
+      .eq('hymn_id', hymnId)
+      .eq('agenda_id', agendaId)
+
+    if (error) throw error
   },
 
   // Eliminar himno

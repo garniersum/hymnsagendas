@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { Agenda, AgendaHymn, AgendaSpeaker, HymnOrder, SpeakerOrder } from '../types'
+import { Agenda, AgendaHymn, AgendaSpeaker, AgendaWithLeaders, HymnOrder, SpeakerOrder } from '../types'
 
 // Helper function to check if Supabase is configured
 const checkSupabaseConfig = () => {
@@ -39,13 +39,17 @@ export const agendaService = {
 
   // Obtener agenda completa con himnos y discursantes
   getAgendaWithDetails: async (date: string): Promise<{
-    agenda: Agenda | null
+    agenda: AgendaWithLeaders | null
     hymns: AgendaHymn[]
     speakers: AgendaSpeaker[]
   }> => {
     checkSupabaseConfig()
     const [agendaResult, hymnsResult, speakersResult] = await Promise.all([
-      supabase!.from('agendas').select('*').eq('date', date).maybeSingle(),
+      supabase!.from('agendas').select(`
+        *,
+        conducting_leader:leaders!conducting_id(*),
+        presiding_leader:leaders!presiding_id(*)
+      `).eq('date', date).maybeSingle(),
       supabase!
         .from('agenda_hymns')
         .select(`
@@ -71,7 +75,11 @@ export const agendaService = {
     if (speakersResult.error) throw speakersResult.error
 
     return {
-      agenda: agendaResult.data || null,
+      agenda: agendaResult.data ? {
+        ...agendaResult.data,
+        conducting_leader: (agendaResult.data as any).conducting_leader,
+        presiding_leader: (agendaResult.data as any).presiding_leader
+      } : null,
       hymns: (hymnsResult.data || []).map(item => ({
         ...item,
         hymn: item.hymn
@@ -135,17 +143,7 @@ export const agendaService = {
     if (error) throw error
   },
 
-  // Actualizar himno en agenda
-  updateHymnInAgenda: async (agendaId: number, hymnId: number, order: HymnOrder | null): Promise<void> => {
-    checkSupabaseConfig()
-    const { error } = await supabase!
-      .from('agenda_hymns')
-      .update({ order })
-      .eq('agenda_id', agendaId)
-      .eq('hymn_id', hymnId)
 
-    if (error) throw error
-  },
 
   // Remover himno de agenda
   removeHymnFromAgenda: async (agendaId: number, hymnId: number): Promise<void> => {
@@ -173,17 +171,7 @@ export const agendaService = {
     if (error) throw error
   },
 
-  // Actualizar discursante en agenda
-  updateSpeakerInAgenda: async (agendaId: number, speakerId: number, order: SpeakerOrder | null): Promise<void> => {
-    checkSupabaseConfig()
-    const { error } = await supabase!
-      .from('agenda_speakers')
-      .update({ order })
-      .eq('agenda_id', agendaId)
-      .eq('speaker_id', speakerId)
 
-    if (error) throw error
-  },
 
   // Remover discursante de agenda
   removeSpeakerFromAgenda: async (agendaId: number, speakerId: number): Promise<void> => {

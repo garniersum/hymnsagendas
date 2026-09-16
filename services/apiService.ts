@@ -4,6 +4,7 @@
 import { hymnService } from './hymnService'
 import { speakerService } from './speakerService'
 import { agendaService } from './agendaService'
+import { leaderService } from './leaderService'
 import { Hymn, Speaker, HymnOrder, SpeakerOrder } from '../types'
 import { supabase } from '../lib/supabase'
 
@@ -17,6 +18,8 @@ export interface HymnWithAssignment extends Hymn {
 export interface SpeakerWithAssignment extends Speaker {
   assignedDate: string | null
   order: SpeakerOrder | null
+  topic: string | null
+  link: string | null
 }
 
 // Check if Supabase is configured
@@ -90,8 +93,8 @@ export const apiService = {
           console.log('Creating new agenda for date:', updates.assignedDate)
           agenda = await agendaService.createAgenda({
             date: updates.assignedDate,
-            conducting: null,
-            presiding: null,
+            conducting_id: null,
+            presiding_id: null,
             meeting_type: null,
             is_barrio: false,
             is_rama: false,
@@ -99,8 +102,7 @@ export const apiService = {
             is_distrito: false,
             asuntos_barrio: false,
             asuntos_estaca: false,
-            domingo_testimonios: false,
-            tip: null
+            domingo_testimonios: false
           })
           console.log('Agenda created:', agenda)
         }
@@ -118,19 +120,19 @@ export const apiService = {
             
             if (existingAssignment) {
               console.log('Updating existing hymn order')
-              await hymnService.updateHymnOrder(id, agenda.id, updates.order || null)
+              await hymnService.updateHymnInAgenda(id, agenda.id, updates.order || null)
             } else {
               console.log('Creating new hymn assignment')
               await hymnService.assignToAgenda(id, agenda.id, updates.order || null)
             }
           }
         }
-      } else if (updates.order !== undefined && hymn.assignedDate) {
+      } else if (updates.order !== undefined && updates.assignedDate) {
         // Si solo se actualiza el orden y el himno ya tiene fecha asignada
-        console.log('Updating order for existing assigned hymn:', { id, assignedDate: hymn.assignedDate, order: updates.order })
-        const agenda = await agendaService.getAgendaByDate(hymn.assignedDate)
+        console.log('Updating order for existing assigned hymn:', { id, assignedDate: updates.assignedDate, order: updates.order })
+        const agenda = await agendaService.getAgendaByDate(updates.assignedDate)
         if (agenda) {
-          await hymnService.updateHymnOrder(id, agenda.id, updates.order || null)
+          await hymnService.updateHymnInAgenda(id, agenda.id, updates.order || null)
         }
       }
 
@@ -159,7 +161,7 @@ export const apiService = {
         ...updatedHymn,
         assignedDate: updates.assignedDate || null,
         order: updates.order || null
-      }
+      } as HymnWithAssignment
     }
   },
 
@@ -187,7 +189,7 @@ export const apiService = {
         return []
       }
       const speakers = await speakerService.getAvailableSpeakers()
-      return speakers.map(s => ({ ...s, assignedDate: null, order: null }))
+      return speakers.map(s => ({ ...s, assignedDate: null, order: null, topic: null, link: null }))
     },
 
     getScheduledSpeakers: async (): Promise<SpeakerWithAssignment[]> => {
@@ -222,14 +224,14 @@ export const apiService = {
       if (updates.assignedDate !== undefined) {
         let agenda = updates.assignedDate ? await agendaService.getAgendaByDate(updates.assignedDate) : null
         console.log('Agenda found:', agenda)
-        
+
         // Crear agenda si no existe
         if (!agenda && updates.assignedDate) {
           console.log('Creating new agenda for date:', updates.assignedDate)
           agenda = await agendaService.createAgenda({
             date: updates.assignedDate,
-            conducting: null,
-            presiding: null,
+            conducting_id: null,
+            presiding_id: null,
             meeting_type: null,
             is_barrio: false,
             is_rama: false,
@@ -237,12 +239,11 @@ export const apiService = {
             is_distrito: false,
             asuntos_barrio: false,
             asuntos_estaca: false,
-            domingo_testimonios: false,
-            tip: null
+            domingo_testimonios: false
           })
           console.log('Agenda created:', agenda)
         }
-        
+
         if (agenda) {
           if (updates.assignedDate === null) {
             // Remover de agenda
@@ -253,7 +254,7 @@ export const apiService = {
             console.log('Assigning speaker to agenda:', { id, agendaId: agenda.id, order: updates.order })
             const existing = await speakerService.getSpeakersWithAssignments(updates.assignedDate)
             const existingAssignment = existing.find(s => s.id === id)
-            
+
             if (existingAssignment) {
               console.log('Updating existing speaker order')
               await speakerService.updateSpeakerOrder(id, agenda.id, updates.order || null)
@@ -263,17 +264,19 @@ export const apiService = {
             }
           }
         }
-      } else if (updates.order !== undefined && speaker.assignedDate) {
-        // Si solo se actualiza el orden y el discursante ya tiene fecha asignada
-        console.log('Updating order for existing assigned speaker:', { id, assignedDate: speaker.assignedDate, order: updates.order })
-        const agenda = await agendaService.getAgendaByDate(speaker.assignedDate)
-        if (agenda) {
-          await speakerService.updateSpeakerOrder(id, agenda.id, updates.order || null)
-        }
       }
 
       // Actualizar datos del discursante si hay otros campos
-      const { assignedDate, order, ...speakerUpdates } = updates
+      const { assignedDate, order, topic, link, ...speakerUpdates } = updates
+      
+      // Manejar topic y link si están en updates
+      if (topic !== undefined || link !== undefined) {
+        const agenda = speaker.assignedDate ? await agendaService.getAgendaByDate(speaker.assignedDate) : null
+        if (agenda) {
+          await speakerService.updateSpeakerInAgenda(id, agenda.id, { topic, link })
+        }
+      }
+      
       if (Object.keys(speakerUpdates).length > 0) {
         return speakerService.updateSpeaker(id, speakerUpdates) as Promise<SpeakerWithAssignment>
       }
@@ -296,8 +299,10 @@ export const apiService = {
       return {
         ...updatedSpeaker,
         assignedDate: updates.assignedDate || null,
-        order: updates.order || null
-      }
+        order: updates.order || null,
+        topic: updates.topic || null,
+        link: updates.link || null
+      } as SpeakerWithAssignment
     }
   },
 
@@ -341,6 +346,24 @@ export const apiService = {
         throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
       }
       return agendaService.deleteAgenda(id)
+    }
+  },
+
+  // LeaderService wrapper
+  leader: {
+    getLeaders: async () => {
+      if (!isSupabaseConfigured()) {
+        console.warn('Supabase not configured, returning empty array')
+        return []
+      }
+      return leaderService.getLeaders()
+    },
+    getLeaderById: async (id: number) => {
+      if (!isSupabaseConfigured()) {
+        console.warn('Supabase not configured, returning null')
+        return null
+      }
+      return leaderService.getLeaderById(id)
     }
   }
 }

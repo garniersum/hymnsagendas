@@ -2,13 +2,12 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo } from "react"
-import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda } from "../types"
+import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, type Leader, type AssignedSpeaker, type AssignedHymn } from "../types"
 import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
 
 const AGENDA_TYPES = ["Reunión sacramental", "Servicio bautismal", "Conferencia", "Noche de hogar"] as const
-const LEADER_OPTIONS = ["Obispo Jalel", "Carlos Perez", "Carlos Gomez"] as const
 const UNIT_OPTIONS = [
   { value: "barrio", label: "Barrio" },
   { value: "rama", label: "Rama" },
@@ -20,6 +19,8 @@ type UnitType = (typeof UNIT_OPTIONS)[number]["value"] | ""
 
 const pickAllowedValue = (value: string | null | undefined, options: readonly string[]) =>
   value && options.includes(value) ? value : ""
+
+const pickLeaderId = (leaderId: number | null | undefined) => leaderId || null
 
 const pickUnitType = (agenda?: Agenda): UnitType => {
   if (agenda?.is_barrio) return "barrio"
@@ -62,12 +63,45 @@ const LabeledSelect: React.FC<{
   </label>
 )
 
+const LeaderSelect: React.FC<{
+  id: string
+  label: string
+  value: number | null
+  leaders: Leader[]
+  onChange: (value: number | null) => void
+}> = ({ id, label, value, leaders, onChange }) => (
+  <label
+    htmlFor={id}
+    className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
+  >
+    <span className="block text-sm font-semibold text-gray-900">{label}</span>
+    <div className="relative mt-0.5">
+      <select
+        id={id}
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value ? Number.parseInt(e.target.value) : null)}
+        className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${
+          value ? "text-gray-900" : "text-gray-400"
+        }`}
+      >
+        <option value="">Seleccionar</option>
+        {leaders.map((leader) => (
+          <option key={leader.id} value={leader.id}>
+            {leader.name} {leader.role ? `(${leader.role})` : ""}
+          </option>
+        ))}
+      </select>
+      <ChevronDownIcon className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+    </div>
+  </label>
+)
+
 const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
   const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
-  const [allSpeakers, setAllSpeakers] = useState<Speaker[]>([])
-  const [allHymns, setAllHymns] = useState<Hymn[]>([])
-  const [assignedSpeakers, setAssignedSpeakers] = useState<Speaker[]>([])
-  const [assignedHymns, setAssignedHymns] = useState<Hymn[]>([])
+  const [allSpeakers, setAllSpeakers] = useState<AssignedSpeaker[]>([])
+  const [allHymns, setAllHymns] = useState<AssignedHymn[]>([])
+  const [assignedSpeakers, setAssignedSpeakers] = useState<AssignedSpeaker[]>([])
+  const [assignedHymns, setAssignedHymns] = useState<AssignedHymn[]>([])
   const [loading, setLoading] = useState(false)
   const [sheetType, setSheetType] = useState<"speakers" | "hymns" | null>(null)
   const [sheetSearchTerm, setSheetSearchTerm] = useState("")
@@ -76,8 +110,9 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
   const [meetingType, setMeetingType] = useState(pickAllowedValue(existingAgenda?.meeting_type, AGENDA_TYPES))
-  const [conducting, setConducting] = useState(pickAllowedValue(existingAgenda?.conducting, LEADER_OPTIONS))
-  const [presiding, setPresiding] = useState(pickAllowedValue(existingAgenda?.presiding, LEADER_OPTIONS))
+  const [leaders, setLeaders] = useState<Leader[]>([])
+  const [conductingId, setConductingId] = useState<number | null>(existingAgenda?.conducting_id || null)
+  const [presidingId, setPresidingId] = useState<number | null>(existingAgenda?.presiding_id || null)
   const [unitType, setUnitType] = useState<UnitType>(pickUnitType(existingAgenda))
   const [asuntosBarrio, setAsuntosBarrio] = useState(existingAgenda?.asuntos_barrio || false)
   const [asuntosEstaca, setAsuntosEstaca] = useState(existingAgenda?.asuntos_estaca || false)
@@ -87,9 +122,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     const fetchData = async () => {
       setLoading(true)
       try {
-        const [speakersData, hymnsData] = await Promise.all([apiService.speaker.getSpeakers(), apiService.hymn.getHymns()])
+        const [speakersData, hymnsData, leadersData] = await Promise.all([
+          apiService.speaker.getSpeakers(),
+          apiService.hymn.getHymns(),
+          apiService.leader.getLeaders()
+        ])
         setAllSpeakers(speakersData)
         setAllHymns(hymnsData)
+        setLeaders(leadersData)
       } catch (error) {
         console.error("Failed to fetch data", error)
       } finally {
@@ -165,21 +205,21 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     return []
   }, [sheetType, availableSpeakers, availableHymns, sheetSearchTerm])
 
-  const handleAssign = async (item: Speaker | Hymn) => {
+  const handleAssign = async (item: AssignedSpeaker | AssignedHymn) => {
     if (!selectedDate) {
       alert("Por favor selecciona una fecha primero.")
       return
     }
 
     if (sheetType === "speakers") {
-      const s = item as Speaker
-      const updated = await apiService.speaker.updateSpeaker(s.id, { assignedDate: selectedDate })
+      const s = item as AssignedSpeaker
+      const updated = await apiService.speaker.updateSpeaker(s.id, { assignedDate: selectedDate, order: 1, topic: null, link: null })
       setAllSpeakers((prev) => prev.map((p) => (p.id === s.id ? updated : p)))
       // Actualizar asignaciones
       setAssignedSpeakers((prev) => [...prev, updated])
     } else {
-      const h = item as Hymn
-      const updated = await apiService.hymn.updateHymn(h.id, { assignedDate: selectedDate })
+      const h = item as AssignedHymn
+      const updated = await apiService.hymn.updateHymn(h.id, { assignedDate: selectedDate, order: null })
       setAllHymns((prev) => prev.map((p) => (p.id === h.id ? updated : p)))
       // Actualizar asignaciones
       setAssignedHymns((prev) => [...prev, updated])
@@ -188,7 +228,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     setSheetSearchTerm("")
   }
 
-  const handleUpdateSpeaker = async (id: number, updates: Partial<Speaker>) => {
+  const handleUpdateSpeaker = async (id: number, updates: Partial<AssignedSpeaker>) => {
     setAllSpeakers((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)))
     try {
       await apiService.speaker.updateSpeaker(id, updates)
@@ -197,7 +237,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     }
   }
 
-  const handleUpdateHymn = async (id: number, updates: Partial<Hymn>) => {
+  const handleUpdateHymn = async (id: number, updates: Partial<AssignedHymn>) => {
     setAllHymns((prev) => prev.map((h) => (h.id === id ? { ...h, ...updates } : h)))
     try {
       await apiService.hymn.updateHymn(id, updates)
@@ -326,7 +366,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     </div>
   )
 
-  const SpeakerItemContent: React.FC<{ speaker: Speaker; showIcon?: boolean; showTopic?: boolean }> = ({
+  const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolean; showTopic?: boolean }> = ({
     speaker,
     showIcon = true,
     showTopic = true,
@@ -344,7 +384,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     </div>
   )
 
-  const HymnItemContent: React.FC<{ hymn: Hymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
+  const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
     <div className="flex items-center space-x-3">
       {showIcon && (
         <div className="bg-gray-200 rounded p-2 flex-shrink-0">
@@ -404,19 +444,19 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         </div>
 
         <div className="space-y-4">
-          <LabeledSelect
+          <LeaderSelect
             id="agenda-conducting"
             label="Dirige"
-            value={conducting}
-            options={LEADER_OPTIONS}
-            onChange={setConducting}
+            value={conductingId}
+            leaders={leaders}
+            onChange={setConductingId}
           />
-          <LabeledSelect
+          <LeaderSelect
             id="agenda-presiding"
             label="Preside"
-            value={presiding}
-            options={LEADER_OPTIONS}
-            onChange={setPresiding}
+            value={presidingId}
+            leaders={leaders}
+            onChange={setPresidingId}
           />
         </div>
 
@@ -528,8 +568,8 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 setLoading(true)
                 const agendaData = {
                   date: selectedDate,
-                  conducting: conducting || null,
-                  presiding: presiding || null,
+                  conducting_id: conductingId,
+                  presiding_id: presidingId,
                   meeting_type: meetingType || null,
                   is_barrio: unitType === "barrio",
                   is_rama: unitType === "rama",
@@ -537,8 +577,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   is_distrito: unitType === "distrito",
                   asuntos_barrio: asuntosBarrio,
                   asuntos_estaca: asuntosEstaca,
-                  domingo_testimonios: domingoTestimonios,
-                  tip: null
+                  domingo_testimonios: domingoTestimonios
                 }
                 
                 if (existingAgenda) {
@@ -615,9 +654,9 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                           className="p-3 cursor-pointer hover:bg-gray-50 transition-colors"
                         >
                           {sheetType === "speakers" ? (
-                            <SpeakerItemContent speaker={item as Speaker} showIcon={false} showTopic={false} />
+                            <SpeakerItemContent speaker={item as AssignedSpeaker} showIcon={false} showTopic={false} />
                           ) : (
-                            <HymnItemContent hymn={item as Hymn} showIcon={true} />
+                            <HymnItemContent hymn={item as AssignedHymn} showIcon={true} />
                           )}
                         </div>
                       ))}
@@ -647,7 +686,8 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ age
 
   const details = [
     agenda.meeting_type,
-    agenda.conducting && `Dirige: ${agenda.conducting}`,
+    (agenda as any).conducting_leader?.name && `Dirige: ${(agenda as any).conducting_leader.name}`,
+    (agenda as any).presiding_leader?.name && `Preside: ${(agenda as any).presiding_leader.name}`,
   ]
     .filter(Boolean)
     .join(" • ")
