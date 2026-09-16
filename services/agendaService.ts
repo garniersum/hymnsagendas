@@ -10,15 +10,23 @@ const checkSupabaseConfig = () => {
 
 export const agendaService = {
   // Obtener todas las agendas
-  getAgendas: async (): Promise<Agenda[]> => {
+  getAgendas: async (): Promise<AgendaWithLeaders[]> => {
     checkSupabaseConfig()
     const { data, error } = await supabase!
       .from('agendas')
-      .select('*')
+      .select(`
+        *,
+        conducting_leader:leaders!conducting_id(*),
+        presiding_leader:leaders!presiding_id(*)
+      `)
       .order('date', { ascending: true })
 
     if (error) throw error
-    return data || []
+    return (data || []).map(agenda => ({
+      ...agenda,
+      conducting_leader: (agenda as any).conducting_leader,
+      presiding_leader: (agenda as any).presiding_leader
+    }))
   },
 
   // Obtener agenda por fecha

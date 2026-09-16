@@ -677,20 +677,19 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 }
 
 const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ agenda, onClick }) => {
-  const formattedDate = new Date(agenda.date + "T00:00:00").toLocaleDateString("es-ES", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  })
+  const dateObj = new Date(agenda.date + "T00:00:00")
+  const isPastDate = dateObj < new Date()
+  
+  const dayName = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
+  const formattedDate = `${dateObj.getFullYear()} ${dateObj.toLocaleDateString("es-ES", { month: "short" })} ${dateObj.getDate()}, ${dayName.charAt(0).toUpperCase() + dayName.slice(1)}`
 
   const details = [
     agenda.meeting_type,
-    (agenda as any).conducting_leader?.name && `Dirige: ${(agenda as any).conducting_leader.name}`,
-    (agenda as any).presiding_leader?.name && `Preside: ${(agenda as any).presiding_leader.name}`,
+    (agenda as any).conducting_leader?.name && `${isPastDate ? "Dirigió" : "Dirige"}: ${(agenda as any).conducting_leader.name}${(agenda as any).conducting_leader.role ? ` (${(agenda as any).conducting_leader.role})` : ""}`,
   ]
     .filter(Boolean)
-    .join(" • ")
+    .map((item) => `• ${item}`)
+    .join("\n")
 
   return (
     <div
@@ -702,7 +701,7 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ age
       </div>
       <div className="flex-grow">
         <p className="font-bold text-gray-800 capitalize">{formattedDate}</p>
-        {details && <p className="text-sm text-gray-500">{details}</p>}
+        {details && <p className="text-sm text-gray-500 whitespace-pre-line">{details}</p>}
       </div>
     </div>
   )
