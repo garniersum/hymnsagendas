@@ -271,7 +271,7 @@ export const apiService = {
       
       // Manejar topic y link si están en updates
       if (topic !== undefined || link !== undefined) {
-        const agenda = speaker.assignedDate ? await agendaService.getAgendaByDate(speaker.assignedDate) : null
+        const agenda = updates.assignedDate ? await agendaService.getAgendaByDate(updates.assignedDate) : null
         if (agenda) {
           await speakerService.updateSpeakerInAgenda(id, agenda.id, { topic, link })
         }

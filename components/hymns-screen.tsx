@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { type Hymn, type HymnOrder, HYMN_ORDERS } from "../types"
+import { type Hymn, type HymnOrder, type AssignedHymn, HYMN_ORDERS } from "../types"
 import { apiService } from "../services/apiService"
 import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
@@ -12,7 +12,7 @@ import "react-datepicker/dist/react-datepicker.css"
 
 export const HymnsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
-  const [hymns, setHymns] = useState<Hymn[]>([])
+  const [hymns, setHymns] = useState<AssignedHymn[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedHymnId, setSelectedHymnId] = useState<number | null>(null)
@@ -39,7 +39,7 @@ export const HymnsScreen: React.FC = () => {
     setSelectedHymnId((prevId) => (prevId === id ? null : id))
   }, [])
 
-  const handleUpdateHymn = useCallback(async (id: number, updates: Partial<Hymn>) => {
+  const handleUpdateHymn = useCallback(async (id: number, updates: Partial<AssignedHymn>) => {
     const updatedHymn = await apiService.hymn.updateHymn(id, updates)
     setHymns((currentHymns) => currentHymns.map((h) => (h.id === id ? updatedHymn : h)))
   }, [])
@@ -74,7 +74,7 @@ export const HymnsScreen: React.FC = () => {
         acc[date].push(hymn)
         return acc
       },
-      {} as Record<string, Hymn[]>,
+      {} as Record<string, AssignedHymn[]>,
     )
 
     return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime())
@@ -90,13 +90,13 @@ export const HymnsScreen: React.FC = () => {
         acc[date].push(hymn)
         return acc
       },
-      {} as Record<string, Hymn[]>,
+      {} as Record<string, AssignedHymn[]>,
     )
 
     return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
   }, [scheduled])
 
-  const sortHymnsByOrder = (hymns: Hymn[]) => {
+  const sortHymnsByOrder = (hymns: AssignedHymn[]) => {
     const getOrderIndex = (order: HymnOrder | null) => {
       if (!order) return Number.POSITIVE_INFINITY
       const index = HYMN_ORDERS.indexOf(order)
@@ -133,7 +133,7 @@ export const HymnsScreen: React.FC = () => {
     newList.splice(targetIndex, 0, item)
 
     const newAllHymns = [...hymns]
-    const updates: Promise<Hymn>[] = []
+    const updates: Promise<AssignedHymn>[] = []
 
     newList.forEach((h, index) => {
       const newOrder = HYMN_ORDERS[index]
@@ -189,10 +189,10 @@ export const HymnsScreen: React.FC = () => {
                     })}
                   </h2>
                   <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
-                    {sortHymnsByOrder(hymnsInDate).map((hymn) => (
+                    {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
                       <AgendaHymnItem
                         key={hymn.id}
-                        hymn={hymn}
+                        hymn={hymn as AssignedHymn}
                         draggable
                         onDragStart={(e) => handleDragStart(e, hymn.id)}
                         onDragOver={handleDragOver}
@@ -260,9 +260,9 @@ export const HymnsScreen: React.FC = () => {
                   })}
                 </h2>
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
-                  {sortHymnsByOrder(hymnsInDate).map((hymn) => (
+                  {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
                     <div key={hymn.id} className="p-3">
-                      <HymnItemContent hymn={hymn} />
+                      <HymnItemContent hymn={hymn as AssignedHymn} />
                     </div>
                   ))}
                 </div>
@@ -293,7 +293,7 @@ export const HymnsScreen: React.FC = () => {
   )
 }
 
-const HymnItemContent: React.FC<{ hymn: Hymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
+const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
   <div className="flex items-center space-x-3">
     {showIcon && (
       <div className="bg-gray-200 rounded p-2 flex-shrink-0">
@@ -310,8 +310,8 @@ const HymnItemContent: React.FC<{ hymn: Hymn; showIcon?: boolean }> = ({ hymn, s
 )
 
 interface EditableHymnItemProps {
-  hymn: Hymn
-  onUpdate: (id: number, updates: Partial<Hymn>) => void
+  hymn: AssignedHymn
+  onUpdate: (id: number, updates: Partial<AssignedHymn>) => void
   isSelected: boolean
   onSelect: () => void
 }
@@ -319,17 +319,17 @@ interface EditableHymnItemProps {
 const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isSelected, onSelect }) => {
   const handleDateChange = (date: Date | null) => {
     // Guardar fecha junto con el orden actual
-    onUpdate(hymn.id, { 
+    onUpdate(hymn.id, {
       assignedDate: date ? date.toISOString().split('T')[0] : null,
-      order: hymn.order 
+      order: hymn.order
     })
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     // Guardar orden junto con la fecha actual
-    onUpdate(hymn.id, { 
+    onUpdate(hymn.id, {
       order: (e.target.value as HymnOrder) || null,
-      assignedDate: hymn.assignedDate 
+      assignedDate: hymn.assignedDate
     })
   }
 
