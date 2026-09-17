@@ -352,37 +352,18 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
       </div>
       {isSelected && (
         <div className="mt-3 flex flex-col gap-2">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder="Asignar tema"
-              className="flex-grow text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400"
-              value={speaker.topic || ""}
-              onChange={handleTopicChange}
-            />
-            <input
-              type="url"
-              placeholder="Link"
-              className="flex-grow text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400"
-              value={speaker.link || ""}
-              onChange={handleLinkChange}
-            />
-          </div>
-          <div className="flex gap-2">
-            <DatePicker
-              selected={speaker.assignedDate ? new Date(speaker.assignedDate) : null}
-              onChange={handleDateChange}
-              disabled={!speaker.order}
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
-              dateFormat="yyyy-MM-dd"
-              placeholderText="Seleccionar fecha"
-              isClearable
-              showMonthDropdown
-              showYearDropdown
-              dropdownMode="select"
-            />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <select
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none"
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center w-full"
+              value={speaker.sexo}
+              onChange={handleSexoChange}
+            >
+              <option value="Hombre">Hombre</option>
+              <option value="Mujer">Mujer</option>
+            </select>
+            <select
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none w-full"
               value={speaker.order || ""}
               onChange={handleOrderChange}
             >
@@ -393,14 +374,18 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
                 </option>
               ))}
             </select>
-            <select
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center"
-              value={speaker.sexo}
-              onChange={handleSexoChange}
-            >
-              <option value="Hombre">Hombre</option>
-              <option value="Mujer">Mujer</option>
-            </select>
+            <DatePicker
+              selected={speaker.assignedDate ? new Date(speaker.assignedDate) : null}
+              onChange={handleDateChange}
+              disabled={!speaker.order}
+              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed w-full"
+              dateFormat="yyyy-MM-dd"
+              placeholderText="Seleccionar fecha"
+              isClearable
+              showMonthDropdown
+              showYearDropdown
+              dropdownMode="select"
+            />
           </div>
         </div>
       )}

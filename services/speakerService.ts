@@ -32,6 +32,8 @@ export const speakerService = {
         *,
         agenda_speakers(
           order,
+          topic,
+          link,
           agendas!inner(date)
         )
       `)

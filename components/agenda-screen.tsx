@@ -87,7 +87,7 @@ const LeaderSelect: React.FC<{
         <option value="">Seleccionar</option>
         {leaders.map((leader) => (
           <option key={leader.id} value={leader.id}>
-            {leader.name} {leader.role ? `(${leader.role})` : ""}
+            {leader.name} 
           </option>
         ))}
       </select>
