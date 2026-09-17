@@ -353,7 +353,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
       {isSelected && (
         <div className="mt-3 flex flex-col gap-2">
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
             <select
               className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center w-full"
               value={speaker.sexo}
