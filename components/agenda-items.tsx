@@ -14,6 +14,7 @@ import {
   SPEAKER_ORDERS,
 } from "../types"
 import { MusicNoteIcon, ChevronDownIcon } from "./icons"
+import { usePreferences } from "../lib/preferences-context"
 
 interface AgendaSpeakerItemProps {
   speaker: AssignedSpeaker
@@ -38,7 +39,19 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   isExpanded,
   onToggleExpand,
 }) => {
+  const { fontSize } = usePreferences()
   const cardRef = useRef<HTMLDivElement>(null)
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   const handleDragStartLocal = (e: React.DragEvent) => {
     if (cardRef.current) {
@@ -67,7 +80,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
         </div>
         <div className="flex-grow">
           <p className="font-bold text-gray-800">{speaker.name}</p>
-          {speaker.topic && <p className="text-sm text-gray-500">{speaker.topic}</p>}
+          {speaker.topic && <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>{speaker.topic}</p>}
         </div>
         <button className="text-gray-400 p-1 rounded-full hover:bg-gray-100">
           <ChevronDownIcon className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
@@ -81,20 +94,20 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
           <input
             type="text"
             placeholder="Tema"
-            className="w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
             value={speaker.topic || ""}
             onChange={(e) => onUpdate(speaker.id, { topic: e.target.value || null })}
           />
           <input
             type="text"
             placeholder="Link"
-            className="w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
             value={speaker.link || ""}
             onChange={(e) => onUpdate(speaker.id, { link: e.target.value || null })}
           />
           <div className="grid grid-cols-2 gap-3">
             <select
-              className="w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
               value={speaker.sexo}
               onChange={(e) => onUpdate(speaker.id, { sexo: e.target.value as Sexo })}
             >
@@ -102,7 +115,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
               <option value="Mujer">Mujer</option>
             </select>
             <select
-              className="w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
               value={speaker.order || ""}
               onChange={(e) =>
                 onUpdate(speaker.id, {
@@ -147,7 +160,19 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   isExpanded,
   onToggleExpand,
 }) => {
+  const { fontSize } = usePreferences()
   const cardRef = useRef<HTMLDivElement>(null)
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   const handleDragStartLocal = (e: React.DragEvent) => {
     if (cardRef.current) {
@@ -178,7 +203,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
           <p className="font-bold text-gray-800">
             {hymn.number} - {hymn.title}
           </p>
-          {hymn.order && <p className="text-sm text-gray-500">{hymn.order}</p>}
+          {hymn.order && <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>{hymn.order}</p>}
         </div>
         <button className="text-gray-400 p-1 rounded-full hover:bg-gray-100">
           <ChevronDownIcon className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
@@ -190,7 +215,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <select
-            className="w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
             value={hymn.order || ""}
             onChange={(e) => onUpdate(hymn.id, { order: e.target.value as HymnOrder })}
           >

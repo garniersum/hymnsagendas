@@ -6,6 +6,7 @@ import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, t
 import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
+import { usePreferences } from "../lib/preferences-context"
 
 const AGENDA_TYPES = ["Reunión sacramental", "Servicio bautismal", "Conferencia", "Noche de hogar"] as const
 const UNIT_OPTIONS = [
@@ -36,19 +37,20 @@ const LabeledSelect: React.FC<{
   value: string
   options: readonly string[]
   onChange: (value: string) => void
-}> = ({ id, label, value, options, onChange }) => (
+  fontSizeClass?: string
+}> = ({ id, label, value, options, onChange, fontSizeClass = "" }) => (
   <label
     htmlFor={id}
-    className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
+    className="block w-full rounded-2xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
   >
-    <span className="block text-sm font-semibold text-gray-900">{label}</span>
+    <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
     <div className="relative mt-0.5">
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${
-          value ? "text-gray-900" : "text-gray-400"
+        className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${fontSizeClass} ${
+          value ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"
         }`}
       >
         <option value=""></option>
@@ -58,7 +60,7 @@ const LabeledSelect: React.FC<{
           </option>
         ))}
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <ChevronDownIcon className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
     </div>
   </label>
 )
@@ -69,19 +71,20 @@ const LeaderSelect: React.FC<{
   value: number | null
   leaders: Leader[]
   onChange: (value: number | null) => void
-}> = ({ id, label, value, leaders, onChange }) => (
+  fontSizeClass?: string
+}> = ({ id, label, value, leaders, onChange, fontSizeClass = "" }) => (
   <label
     htmlFor={id}
-    className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
+    className="block w-full rounded-2xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
   >
-    <span className="block text-sm font-semibold text-gray-900">{label}</span>
+    <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
     <div className="relative mt-0.5">
       <select
         id={id}
         value={value || ""}
         onChange={(e) => onChange(e.target.value ? Number.parseInt(e.target.value) : null)}
-        className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${
-          value ? "text-gray-900" : "text-gray-400"
+        className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${fontSizeClass} ${
+          value ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"
         }`}
       >
         <option value="">Seleccionar</option>
@@ -91,12 +94,13 @@ const LeaderSelect: React.FC<{
           </option>
         ))}
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <ChevronDownIcon className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
     </div>
   </label>
 )
 
 const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
+  const { fontSize } = usePreferences()
   const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
   const [allSpeakers, setAllSpeakers] = useState<AssignedSpeaker[]>([])
   const [allHymns, setAllHymns] = useState<AssignedHymn[]>([])
@@ -117,6 +121,17 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   const [asuntosBarrio, setAsuntosBarrio] = useState(existingAgenda?.asuntos_barrio || false)
   const [asuntosEstaca, setAsuntosEstaca] = useState(existingAgenda?.asuntos_estaca || false)
   const [domingoTestimonios, setDomingoTestimonios] = useState(existingAgenda?.domingo_testimonios || false)
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   useEffect(() => {
     const fetchData = async () => {
@@ -403,8 +418,8 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   )
 
   return (
-    <div className="h-screen overflow-y-auto">
-      <div className="p-4 space-y-6 pb-32">
+    <div className="h-screen overflow-y-auto bg-gray-50 dark:bg-gray-900">
+      <div className={`p-4 space-y-6 pb-32 ${getFontSizeClass()}`}>
         <div className="relative">
           <div className="w-full px-3 py-2 text-gray-500 bg-white border border-gray-300 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
             {selectedDate
@@ -430,6 +445,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           value={meetingType}
           options={AGENDA_TYPES}
           onChange={setMeetingType}
+          fontSizeClass={getFontSizeClass()}
         />
 
         <div className="grid grid-cols-2 gap-4">
@@ -450,6 +466,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
             value={conductingId}
             leaders={leaders}
             onChange={setConductingId}
+            fontSizeClass={getFontSizeClass()}
           />
           <LeaderSelect
             id="agenda-presiding"
@@ -457,6 +474,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
             value={presidingId}
             leaders={leaders}
             onChange={setPresidingId}
+            fontSizeClass={getFontSizeClass()}
           />
         </div>
 
@@ -677,11 +695,23 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 }
 
 const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ agenda, onClick }) => {
+  const { fontSize } = usePreferences()
   const dateObj = new Date(agenda.date + "T00:00:00")
   const isPastDate = dateObj < new Date()
   
   const dayName = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
   const formattedDate = `${dateObj.getFullYear()} ${dateObj.toLocaleDateString("es-ES", { month: "short" })} ${dateObj.getDate()}, ${dayName.charAt(0).toUpperCase() + dayName.slice(1)}`
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   const details = [
     agenda.meeting_type,
@@ -694,24 +724,36 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ age
   return (
     <div
       onClick={onClick}
-      className="flex items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200 cursor-pointer hover:bg-gray-50 transition-colors mb-3"
+      className="flex items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors mb-3"
     >
-      <div className="bg-gray-200 rounded p-2 flex-shrink-0 mr-4">
-        <CalendarIcon className="w-6 h-6 text-gray-600" />
+      <div className="bg-gray-200 dark:bg-gray-700 rounded p-2 flex-shrink-0 mr-4">
+        <CalendarIcon className="w-6 h-6 text-gray-600 dark:text-gray-300" />
       </div>
       <div className="flex-grow">
-        <p className="font-bold text-gray-800 capitalize">{formattedDate}</p>
-        {details && <p className="text-sm text-gray-500 whitespace-pre-line">{details}</p>}
+        <p className="font-bold text-gray-800 dark:text-white capitalize">{formattedDate}</p>
+        {details && <p className={`text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line ${getFontSizeClass()}`}>{details}</p>}
       </div>
     </div>
   )
 }
 
 export const AgendaScreen: React.FC = () => {
+  const { fontSize } = usePreferences()
   const [isCreating, setIsCreating] = useState(false)
   const [editingAgenda, setEditingAgenda] = useState<Agenda | null>(null)
   const [agendas, setAgendas] = useState<Agenda[]>([])
   const [loading, setLoading] = useState(true)
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   useEffect(() => {
     const fetchAgendas = async () => {
@@ -743,9 +785,9 @@ export const AgendaScreen: React.FC = () => {
   }
 
   return (
-    <div className="p-4 h-full flex flex-col">
+    <div className="p-4 h-full flex flex-col bg-gray-50 dark:bg-gray-900">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold text-gray-800">Agendas</h1>
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Agendas</h1>
         <button
           onClick={() => setIsCreating(true)}
           className="bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform"
@@ -756,9 +798,9 @@ export const AgendaScreen: React.FC = () => {
       </div>
 
       {loading ? (
-        <p className="text-center text-gray-500 mt-8">Cargando agendas...</p>
+        <p className="text-center text-gray-500 dark:text-gray-400 mt-8">Cargando agendas...</p>
       ) : agendas.length > 0 ? (
-        <div className="flex-grow overflow-y-auto pb-20">
+        <div className={`flex-grow overflow-y-auto pb-20 ${getFontSizeClass()}`}>
           {agendas.map((agenda) => (
             <AgendaListItem
               key={agenda.id}
@@ -769,9 +811,9 @@ export const AgendaScreen: React.FC = () => {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center flex-grow text-center">
-          <CalendarIcon className="w-24 h-24 text-gray-300 mb-4" />
-          <h2 className="text-xl font-bold text-gray-800">No hay agendas</h2>
-          <p className="text-gray-500 text-center mt-2">Crea tu primera agenda</p>
+          <CalendarIcon className="w-24 h-24 text-gray-300 dark:text-gray-600 mb-4" />
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">No hay agendas</h2>
+          <p className="text-gray-500 dark:text-gray-400 text-center mt-2">Crea tu primera agenda</p>
         </div>
       )}
     </div>

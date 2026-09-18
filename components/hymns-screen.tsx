@@ -9,8 +9,10 @@ import { TabButton } from "./common"
 import { AgendaHymnItem } from "./agenda-items"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
+import { usePreferences } from "../lib/preferences-context"
 
 export const HymnsScreen: React.FC = () => {
+  const { fontSize } = usePreferences()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [hymns, setHymns] = useState<AssignedHymn[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,6 +21,17 @@ export const HymnsScreen: React.FC = () => {
   const [showUnassignedHymns, setShowUnassignedHymns] = useState(false)
   const [draggedHymnId, setDraggedHymnId] = useState<number | null>(null)
   const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   useEffect(() => {
     const fetchHymns = async () => {
@@ -177,7 +190,7 @@ export const HymnsScreen: React.FC = () => {
           <p className="text-center text-gray-500 p-4">Cargando...</p>
         ) : activeTab === "disponibles" ? (
           <>
-            <div className="absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24">
+            <div className={`absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24 ${getFontSizeClass()}`}>
               {scheduledHymnsGroups.map(([date, hymnsInDate]) => (
                 <div key={date}>
                   <h2 className="text-sm font-semibold text-gray-500 mb-2">
@@ -248,7 +261,7 @@ export const HymnsScreen: React.FC = () => {
             )}
           </>
         ) : (
-          <div className="overflow-y-auto p-4 space-y-6">
+          <div className={`overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedHymns.map(([date, hymnsInDate]) => (
               <div key={date}>
                 <h2 className="text-sm font-semibold text-gray-500 mb-2">
@@ -317,6 +330,19 @@ interface EditableHymnItemProps {
 }
 
 const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isSelected, onSelect }) => {
+  const { fontSize } = usePreferences()
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
+
   const handleDateChange = (date: Date | null) => {
     // Guardar fecha junto con el orden actual
     onUpdate(hymn.id, {
@@ -344,7 +370,7 @@ const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isS
             selected={hymn.assignedDate ? new Date(hymn.assignedDate) : null}
             onChange={handleDateChange}
             disabled={!hymn.order}
-            className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 disabled:opacity-50 disabled:cursor-not-allowed w-full"
+            className={`text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 disabled:opacity-50 disabled:cursor-not-allowed w-full ${getFontSizeClass()}`}
             dateFormat="yyyy-MM-dd"
             placeholderText="Seleccionar fecha"
             isClearable
@@ -353,7 +379,7 @@ const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isS
             dropdownMode="select"
           />
           <select
-            className="text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500"
+            className={`text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 ${getFontSizeClass()}`}
             value={hymn.order || ""}
             onChange={handleOrderChange}
           >

@@ -9,8 +9,10 @@ import { TabButton } from "./common"
 import { AgendaSpeakerItem } from "./agenda-items"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
+import { usePreferences } from "../lib/preferences-context"
 
 export const SpeakersScreen: React.FC = () => {
+  const { fontSize } = usePreferences()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [speakers, setSpeakers] = useState<AssignedSpeaker[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,6 +21,17 @@ export const SpeakersScreen: React.FC = () => {
   const [showUnassignedSpeakers, setShowUnassignedSpeakers] = useState(false)
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [draggedSpeakerId, setDraggedSpeakerId] = useState<number | null>(null)
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
 
   useEffect(() => {
     const fetchSpeakers = async () => {
@@ -170,7 +183,7 @@ export const SpeakersScreen: React.FC = () => {
           <p className="text-center text-gray-500 p-4">Cargando...</p>
         ) : activeTab === "disponibles" ? (
           <>
-            <div className="absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24">
+            <div className={`absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24 ${getFontSizeClass()}`}>
               {scheduledSpeakersGroups.map(([date, speakersInDate]) => (
                 <div key={date}>
                   <h2 className="text-sm font-semibold text-gray-500 mb-2">
@@ -241,7 +254,7 @@ export const SpeakersScreen: React.FC = () => {
             )}
           </>
         ) : (
-          <div className="overflow-y-auto p-4 space-y-6">
+          <div className={`overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedSpeakers.map(([date, speakersInDate]) => (
               <div key={date}>
                 <h2 className="text-sm font-semibold text-gray-500 mb-2">
@@ -312,6 +325,19 @@ interface EditableSpeakerItemProps {
 }
 
 const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUpdate, isSelected, onSelect }) => {
+  const { fontSize } = usePreferences()
+
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
+
   const handleDateChange = (date: Date | null) => {
     // Guardar fecha junto con el orden actual
     onUpdate(speaker.id, {
@@ -355,7 +381,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
 
           <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
             <select
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center w-full"
+              className={`text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center w-full ${getFontSizeClass()}`}
               value={speaker.sexo}
               onChange={handleSexoChange}
             >
@@ -363,7 +389,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
               <option value="Mujer">Mujer</option>
             </select>
             <select
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none w-full"
+              className={`text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none w-full ${getFontSizeClass()}`}
               value={speaker.order || ""}
               onChange={handleOrderChange}
             >
@@ -378,7 +404,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
               selected={speaker.assignedDate ? new Date(speaker.assignedDate) : null}
               onChange={handleDateChange}
               disabled={!speaker.order}
-              className="text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed w-full"
+              className={`text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed w-full ${getFontSizeClass()}`}
               dateFormat="yyyy-MM-dd"
               placeholderText="Seleccionar fecha"
               isClearable

@@ -37,6 +37,11 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
 }
 
 .dark {
@@ -122,6 +127,26 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+.content-font-xs {
+  font-size: var(--font-size-xs);
+}
+
+.content-font-sm {
+  font-size: var(--font-size-sm);
+}
+
+.content-font-md {
+  font-size: var(--font-size-md);
+}
+
+.content-font-lg {
+  font-size: var(--font-size-lg);
+}
+
+.content-font-xl {
+  font-size: var(--font-size-xl);
 }
 
 /* React DatePicker custom styles */
