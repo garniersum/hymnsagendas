@@ -24,7 +24,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setPage }) => (
       <div className="w-full pt-4">
         <button
           onClick={() => setPage("agenda")}
-          className="w-full bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform text-sm font-medium"
+          className="w-full bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform text-md font-medium"
         >
           Ir a Agenda
         </button>

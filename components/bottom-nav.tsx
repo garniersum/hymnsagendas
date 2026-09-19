@@ -11,7 +11,7 @@ interface BottomNavProps {
 
 export const BottomNav: React.FC<BottomNavProps> = ({ activePage, setPage }) => {
   const navItems: { page: Page; label: string; icon: React.ReactNode }[] = [
-    { page: "agenda", label: "Home", icon: <CalendarIcon className="w-6 h-6" /> },
+    { page: "agenda", label: "Agendas", icon: <CalendarIcon className="w-6 h-6" /> },
     { page: "himnos", label: "Himnos", icon: <MusicNoteIcon className="w-6 h-6" /> },
     { page: "discursantes", label: "Discursantes", icon: <UserGroupIcon className="w-6 h-6" /> },
     { page: "perfil", label: "Perfil", icon: <UserIcon className="w-6 h-6" /> },
@@ -29,7 +29,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activePage, setPage }) => 
           }`}
         >
           {item.icon}
-          <span className="text-xs font-medium">{item.label}</span>
+          <span className="text-md font-semibold">{item.label}</span>
         </button>
       ))}
     </div>

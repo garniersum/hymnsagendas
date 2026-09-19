@@ -359,7 +359,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <label htmlFor={`agenda-${label}`} className="ml-2 block text-sm text-gray-700">
+      <label htmlFor={`agenda-${label}`} className="ml-2 block text-md text-gray-700 dark:text-gray-300">
         {label}
       </label>
     </div>
@@ -375,7 +375,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         checked={checked}
         onChange={() => setUnitType(value)}
       />
-      <label htmlFor={`agenda-unit-${value}`} className="ml-2 block text-sm text-gray-700">
+      <label htmlFor={`agenda-unit-${value}`} className="ml-2 block text-md text-gray-700 dark:text-gray-300">
         {label}
       </label>
     </div>
@@ -421,7 +421,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     <div className="h-screen overflow-y-auto bg-gray-50 dark:bg-gray-900">
       <div className={`p-4 space-y-6 pb-32 ${getFontSizeClass()}`}>
         <div className="relative">
-          <div className="w-full px-3 py-2 text-gray-500 bg-white border border-gray-300 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div className="w-full px-3 py-2 text-gray-500 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
             {selectedDate
               ? new Date(selectedDate + "T00:00:00").toLocaleDateString("es-ES", {
                   year: "numeric",
@@ -486,7 +486,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Discursantes:</h2>
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-300">Discursantes:</h2>
             <button
               onClick={() => {
                 if (!selectedDate) {
@@ -527,7 +527,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Himnos:</h2>
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-300">Himnos:</h2>
             <button
               onClick={() => {
                 if (!selectedDate) {

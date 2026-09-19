@@ -38,11 +38,11 @@ export const DisplayOptions: React.FC = () => {
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg">
-      <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-6">Opciones de visualización</h2>
+      <h2 className="text-2xl font-normal text-gray-800 dark:text-white mb-6">Opciones de visualización</h2>
       
       <div className="grid grid-cols-2 gap-6">
         <div className="flex flex-col items-center gap-3">
-          <p className="text-sm text-gray-600 dark:text-gray-300">Tamaño de fuente</p>
+          <p className="text-base text-gray-600 dark:text-gray-300">Tamaño de fuente</p>
           <div className="flex gap-4">
             <button
               onClick={() => handleFontSizeChange("decrease")}
@@ -69,13 +69,13 @@ export const DisplayOptions: React.FC = () => {
               <span className="text-xl font-bold">A</span>
             </button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Actual: {FONT_SIZES[getCurrentFontSizeIndex()].value.toUpperCase()}
           </p>
         </div>
 
         <div className="flex flex-col items-center gap-3">
-          <p className="text-sm text-gray-600 dark:text-gray-300">Tema</p>
+          <p className="text-base text-gray-600 dark:text-gray-300">Tema</p>
           <div className="flex gap-4">
             <button
               onClick={() => setTheme("light")}
@@ -104,7 +104,7 @@ export const DisplayOptions: React.FC = () => {
               </div>
             </button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Actual: {theme === "light" ? "Claro" : "Oscuro"}
           </p>
         </div>

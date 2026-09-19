@@ -170,7 +170,7 @@ export const HymnsScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 bg-white shadow-md sticky top-0 z-10">
+      <div className="p-4 bg-white dark:bg-gray-800 shadow-md sticky top-0 z-10">
         <div className="flex border-b">
           <TabButton
             title="Asignados"
@@ -190,10 +190,10 @@ export const HymnsScreen: React.FC = () => {
           <p className="text-center text-gray-500 p-4">Cargando...</p>
         ) : activeTab === "disponibles" ? (
           <>
-            <div className={`absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24 ${getFontSizeClass()}`}>
+            <div className={`dark:bg-gray-900 absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24 ${getFontSizeClass()}`}>
               {scheduledHymnsGroups.map(([date, hymnsInDate]) => (
                 <div key={date}>
-                  <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                  <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2`}>
                     {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
                       weekday: "long",
                       year: "numeric",
@@ -201,7 +201,7 @@ export const HymnsScreen: React.FC = () => {
                       day: "numeric",
                     })}
                   </h2>
-                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
                     {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
                       <AgendaHymnItem
                         key={hymn.id}
@@ -261,7 +261,7 @@ export const HymnsScreen: React.FC = () => {
             )}
           </>
         ) : (
-          <div className={`overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
+          <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedHymns.map(([date, hymnsInDate]) => (
               <div key={date}>
                 <h2 className="text-sm font-semibold text-gray-500 mb-2">

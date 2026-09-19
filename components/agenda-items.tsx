@@ -63,7 +63,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   return (
     <div
       ref={cardRef}
-      className={`bg-white rounded-lg shadow-sm border border-gray-200 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
+      className={`bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -79,8 +79,8 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
           </div>
         </div>
         <div className="flex-grow">
-          <p className="font-bold text-gray-800">{speaker.name}</p>
-          {speaker.topic && <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>{speaker.topic}</p>}
+          <p className="font-bold text-gray-800 dark:text-gray-300">{speaker.name}</p>
+          {speaker.topic && <p className={`text-sm text-gray-500 dark:text-gray-400 ${getFontSizeClass()}`}>{speaker.topic}</p>}
         </div>
         <button className="text-gray-400 p-1 rounded-full hover:bg-gray-100">
           <ChevronDownIcon className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
@@ -184,7 +184,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   return (
     <div
       ref={cardRef}
-      className={`bg-white rounded-lg shadow-sm border border-gray-200 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
+      className={`bg-white dark:bg-gray-800 dark:border-gray-600 rounded-lg shadow-sm border border-gray-200 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -200,10 +200,10 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
           </div>
         </div>
         <div className="flex-grow">
-          <p className="font-bold text-gray-800">
+          <p className="font-bold text-gray-800 dark:text-gray-300">
             {hymn.number} - {hymn.title}
           </p>
-          {hymn.order && <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>{hymn.order}</p>}
+          {hymn.order && <p className={`text-sm text-gray-500 dark:text-gray-400 ${getFontSizeClass()}`}>{hymn.order}</p>}
         </div>
         <button className="text-gray-400 p-1 rounded-full hover:bg-gray-100">
           <ChevronDownIcon className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />

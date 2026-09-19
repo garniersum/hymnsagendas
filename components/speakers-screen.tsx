@@ -163,7 +163,7 @@ export const SpeakersScreen: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 bg-white shadow-md sticky top-0 z-10">
+      <div className="p-4 bg-white dark:bg-gray-800 shadow-md sticky top-0 z-10">
         <div className="flex border-b">
           <TabButton
             title="Asignados"
@@ -178,7 +178,7 @@ export const SpeakersScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-grow flex flex-col overflow-hidden relative">
+      <div className="dark:bg-gray-900 flex-grow flex flex-col overflow-hidden relative">
         {loading ? (
           <p className="text-center text-gray-500 p-4">Cargando...</p>
         ) : activeTab === "disponibles" ? (
