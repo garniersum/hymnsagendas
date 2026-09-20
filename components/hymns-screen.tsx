@@ -10,6 +10,7 @@ import { AgendaHymnItem } from "./agenda-items"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import { usePreferences } from "../lib/preferences-context"
+import { useDebounce } from "../lib/utils"
 
 export const HymnsScreen: React.FC = () => {
   const { fontSize } = usePreferences()
@@ -53,8 +54,12 @@ export const HymnsScreen: React.FC = () => {
   }, [])
 
   const handleUpdateHymn = useCallback(async (id: number, updates: Partial<AssignedHymn>) => {
-    const updatedHymn = await apiService.hymn.updateHymn(id, updates)
-    setHymns((currentHymns) => currentHymns.map((h) => (h.id === id ? updatedHymn : h)))
+    try {
+      const updatedHymn = await apiService.hymn.updateHymn(id, updates)
+      setHymns((currentHymns) => currentHymns.map((h) => (h.id === id ? updatedHymn : h)))
+    } catch (error) {
+      console.error("Failed to update hymn:", error)
+    }
   }, [])
 
   const { unassigned, scheduled, used } = useMemo(() => {
@@ -169,7 +174,7 @@ export const HymnsScreen: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       <div className="p-4 bg-white dark:bg-gray-800 shadow-md sticky top-0 z-10">
         <div className="flex border-b">
           <TabButton
@@ -264,7 +269,7 @@ export const HymnsScreen: React.FC = () => {
           <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedHymns.map(([date, hymnsInDate]) => (
               <div key={date}>
-                <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
                   {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
                     weekday: "long",
                     year: "numeric",
@@ -272,7 +277,7 @@ export const HymnsScreen: React.FC = () => {
                     day: "numeric",
                   })}
                 </h2>
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
                   {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
                     <div key={hymn.id} className="p-3">
                       <HymnItemContent hymn={hymn as AssignedHymn} />
@@ -309,15 +314,15 @@ export const HymnsScreen: React.FC = () => {
 const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
   <div className="flex items-center space-x-3">
     {showIcon && (
-      <div className="bg-gray-200 rounded p-2 flex-shrink-0">
-        <MusicNoteIcon className="w-6 h-6 text-gray-600" />
+      <div className="bg-gray-200 dark:bg-gray-700 rounded p-2 flex-shrink-0">
+        <MusicNoteIcon className="w-6 h-6 text-gray-600 dark:text-gray-300" />
       </div>
     )}
     <div className="flex-grow">
-      <p className="font-bold text-gray-800">
+      <p className="font-bold text-gray-800 dark:text-white">
         {hymn.number} - {hymn.title}
       </p>
-      {hymn.order && <p className="text-sm text-gray-500">{hymn.order}</p>}
+      {hymn.order && <p className="text-sm text-gray-500 dark:text-gray-400">{hymn.order}</p>}
     </div>
   </div>
 )
@@ -331,6 +336,19 @@ interface EditableHymnItemProps {
 
 const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isSelected, onSelect }) => {
   const { fontSize } = usePreferences()
+  
+  // Local state for form fields
+  const [localOrder, setLocalOrder] = useState(hymn.order || "")
+
+  // Sync local state when hymn prop changes
+  useEffect(() => {
+    setLocalOrder(hymn.order || "")
+  }, [hymn.order])
+
+  // Debounced update function using custom hook
+  const debouncedUpdate = useDebounce((id: number, updates: Partial<AssignedHymn>) => {
+    onUpdate(id, updates)
+  }, 800)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -352,9 +370,11 @@ const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isS
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value
+    setLocalOrder(value)
     // Guardar orden junto con la fecha actual
-    onUpdate(hymn.id, {
-      order: (e.target.value as HymnOrder) || null,
+    debouncedUpdate(hymn.id, {
+      order: (value as HymnOrder) || null,
       assignedDate: hymn.assignedDate
     })
   }
@@ -380,7 +400,7 @@ const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isS
           />
           <select
             className={`text-sm p-2 border rounded-md bg-gray-500 text-white border-gray-500 ${getFontSizeClass()}`}
-            value={hymn.order || ""}
+            value={localOrder}
             onChange={handleOrderChange}
           >
             <option value="">Seleccionar orden</option>

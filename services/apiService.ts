@@ -78,9 +78,9 @@ export const apiService = {
       
       console.log('updateHymn called with:', { id, updates })
       
-      // Obtener el himno actual para verificar su estado actual
-      const currentHymn = await hymnService.getHymns()
-      const hymn = currentHymn.find(h => h.id === id)
+      // Obtener el himno actual con todas sus asignaciones para verificar su estado actual
+      const currentHymns = await hymnService.getHymnsWithAllAssignments()
+      const hymn = currentHymns.find(h => h.id === id)
       if (!hymn) throw new Error('Hymn not found')
       
       // Si hay assignedDate, necesitamos manejar la asignación a agenda
@@ -127,17 +127,20 @@ export const apiService = {
             }
           }
         }
-      } else if (updates.order !== undefined && updates.assignedDate) {
-        // Si solo se actualiza el orden y el himno ya tiene fecha asignada
-        console.log('Updating order for existing assigned hymn:', { id, assignedDate: updates.assignedDate, order: updates.order })
-        const agenda = await agendaService.getAgendaByDate(updates.assignedDate)
-        if (agenda) {
-          await hymnService.updateHymnInAgenda(id, agenda.id, updates.order || null)
-        }
       }
 
       // Actualizar datos del himno si hay otros campos
       const { assignedDate, order, ...hymnUpdates } = updates
+      
+      // Manejar order si está en updates y hay assignedDate
+      if (order !== undefined) {
+        const dateToUse = updates.assignedDate !== undefined ? updates.assignedDate : hymn.assignedDate
+        const agenda = dateToUse ? await agendaService.getAgendaByDate(dateToUse) : null
+        if (agenda) {
+          await hymnService.updateHymnInAgenda(id, agenda.id, order || null)
+        }
+      }
+      
       if (Object.keys(hymnUpdates).length > 0) {
         return hymnService.updateHymn(id, hymnUpdates) as Promise<HymnWithAssignment>
       }
@@ -147,20 +150,23 @@ export const apiService = {
       const updatedHymn = hymns.find(h => h.id === id)
       if (!updatedHymn) throw new Error('Hymn not found')
       
+      // Determinar la fecha final para buscar la asignación
+      const finalDate = updates.assignedDate !== undefined ? updates.assignedDate : hymn.assignedDate
+      
       // Si hay una assignedDate, obtener el himno con su asignación
-      if (updates.assignedDate) {
-        const assignedHymns = await hymnService.getHymnsWithAssignments(updates.assignedDate)
+      if (finalDate) {
+        const assignedHymns = await hymnService.getHymnsWithAssignments(finalDate)
         const assignedHymn = assignedHymns.find(h => h.id === id)
         if (assignedHymn) {
           return assignedHymn as HymnWithAssignment
         }
       }
       
-      // Si no hay asignación o no se encontró, retornar el himno básico
+      // Si no hay asignación o no se encontró, retornar el himno básico con los updates aplicados
       return {
         ...updatedHymn,
-        assignedDate: updates.assignedDate || null,
-        order: updates.order || null
+        assignedDate: finalDate || null,
+        order: updates.order !== undefined ? updates.order : hymn.order
       } as HymnWithAssignment
     }
   },
@@ -215,8 +221,8 @@ export const apiService = {
       
       console.log('updateSpeaker called with:', { id, updates })
       
-      // Obtener el discursante actual para verificar su estado actual
-      const currentSpeakers = await speakerService.getSpeakers()
+      // Obtener el discursante actual con todas sus asignaciones para verificar su estado actual
+      const currentSpeakers = await speakerService.getSpeakersWithAllAssignments()
       const speaker = currentSpeakers.find(s => s.id === id)
       if (!speaker) throw new Error('Speaker not found')
       
@@ -271,9 +277,20 @@ export const apiService = {
       
       // Manejar topic y link si están en updates
       if (topic !== undefined || link !== undefined) {
-        const agenda = updates.assignedDate ? await agendaService.getAgendaByDate(updates.assignedDate) : null
+        // Usar la assignedDate de updates si existe, sino usar la actual del speaker
+        const dateToUse = updates.assignedDate !== undefined ? updates.assignedDate : speaker.assignedDate
+        const agenda = dateToUse ? await agendaService.getAgendaByDate(dateToUse) : null
         if (agenda) {
           await speakerService.updateSpeakerInAgenda(id, agenda.id, { topic, link })
+        }
+      }
+      
+      // Manejar order si está en updates y hay assignedDate
+      if (order !== undefined) {
+        const dateToUse = updates.assignedDate !== undefined ? updates.assignedDate : speaker.assignedDate
+        const agenda = dateToUse ? await agendaService.getAgendaByDate(dateToUse) : null
+        if (agenda) {
+          await speakerService.updateSpeakerOrder(id, agenda.id, order || null)
         }
       }
       
@@ -286,22 +303,25 @@ export const apiService = {
       const updatedSpeaker = speakers.find(s => s.id === id)
       if (!updatedSpeaker) throw new Error('Speaker not found')
       
+      // Determinar la fecha final para buscar la asignación
+      const finalDate = updates.assignedDate !== undefined ? updates.assignedDate : speaker.assignedDate
+      
       // Si hay una assignedDate, obtener el discursante con su asignación
-      if (updates.assignedDate) {
-        const assignedSpeakers = await speakerService.getSpeakersWithAssignments(updates.assignedDate)
+      if (finalDate) {
+        const assignedSpeakers = await speakerService.getSpeakersWithAssignments(finalDate)
         const assignedSpeaker = assignedSpeakers.find(s => s.id === id)
         if (assignedSpeaker) {
           return assignedSpeaker as SpeakerWithAssignment
         }
       }
       
-      // Si no hay asignación o no se encontró, retornar el discursante básico
+      // Si no hay asignación o no se encontró, retornar el discursante básico con los updates aplicados
       return {
         ...updatedSpeaker,
-        assignedDate: updates.assignedDate || null,
-        order: updates.order || null,
-        topic: updates.topic || null,
-        link: updates.link || null
+        assignedDate: finalDate || null,
+        order: updates.order !== undefined ? updates.order : speaker.order,
+        topic: updates.topic !== undefined ? updates.topic : speaker.topic,
+        link: updates.link !== undefined ? updates.link : speaker.link
       } as SpeakerWithAssignment
     }
   },

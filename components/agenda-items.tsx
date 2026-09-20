@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useRef } from "react"
+import { useRef, useState, useCallback, useEffect } from "react"
 import {
   type Hymn,
   type Speaker,
@@ -15,6 +15,7 @@ import {
 } from "../types"
 import { MusicNoteIcon, ChevronDownIcon } from "./icons"
 import { usePreferences } from "../lib/preferences-context"
+import { useDebounce } from "../lib/utils"
 
 interface AgendaSpeakerItemProps {
   speaker: AssignedSpeaker
@@ -41,6 +42,25 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
 }) => {
   const { fontSize } = usePreferences()
   const cardRef = useRef<HTMLDivElement>(null)
+  
+  // Local state for form fields
+  const [localTopic, setLocalTopic] = useState(speaker.topic || "")
+  const [localLink, setLocalLink] = useState(speaker.link || "")
+  const [localSexo, setLocalSexo] = useState(speaker.sexo)
+  const [localOrder, setLocalOrder] = useState(speaker.order || "")
+
+  // Sync local state when speaker prop changes
+  useEffect(() => {
+    setLocalTopic(speaker.topic || "")
+    setLocalLink(speaker.link || "")
+    setLocalSexo(speaker.sexo)
+    setLocalOrder(speaker.order || "")
+  }, [speaker.topic, speaker.link, speaker.sexo, speaker.order])
+
+  // Debounced update function using custom hook
+  const debouncedUpdate = useDebounce((id: number, updates: Partial<AssignedSpeaker>) => {
+    onUpdate(id, updates)
+  }, 800)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -60,10 +80,36 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
     onDragStart?.(e)
   }
 
+  const handleTopicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setLocalTopic(value)
+    debouncedUpdate(speaker.id, { topic: value || null })
+  }
+
+  const handleLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setLocalLink(value)
+    debouncedUpdate(speaker.id, { link: value || null })
+  }
+
+  const handleSexoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value as Sexo
+    setLocalSexo(value)
+    debouncedUpdate(speaker.id, { sexo: value })
+  }
+
+  const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value
+    setLocalOrder(value)
+    debouncedUpdate(speaker.id, {
+      order: value ? (Number.parseInt(value) as SpeakerOrder) : null,
+    })
+  }
+
   return (
     <div
       ref={cardRef}
-      className={`bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
+      className={`bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -74,54 +120,50 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
           onDragStart={handleDragStartLocal}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold flex-shrink-0">
+          <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 font-bold flex-shrink-0">
             {speaker.order}º
           </div>
         </div>
         <div className="flex-grow">
-          <p className="font-bold text-gray-800 dark:text-gray-300">{speaker.name}</p>
+          <p className="font-bold text-gray-800 dark:text-white">{speaker.name}</p>
           {speaker.topic && <p className={`text-sm text-gray-500 dark:text-gray-400 ${getFontSizeClass()}`}>{speaker.topic}</p>}
         </div>
-        <button className="text-gray-400 p-1 rounded-full hover:bg-gray-100">
+        <button className="text-gray-400 dark:text-gray-500 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
           <ChevronDownIcon className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
         </button>
       </div>
       {isExpanded && (
         <div
-          className="mt-3 pt-3 border-t border-gray-100 grid gap-3 animate-fade-in-up"
+          className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700 grid gap-3 animate-fade-in-up"
           onClick={(e) => e.stopPropagation()}
         >
           <input
             type="text"
             placeholder="Tema"
-            className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
-            value={speaker.topic || ""}
-            onChange={(e) => onUpdate(speaker.id, { topic: e.target.value || null })}
+            className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
+            value={localTopic}
+            onChange={handleTopicChange}
           />
           <input
             type="text"
             placeholder="Link"
-            className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
-            value={speaker.link || ""}
-            onChange={(e) => onUpdate(speaker.id, { link: e.target.value || null })}
+            className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
+            value={localLink}
+            onChange={handleLinkChange}
           />
           <div className="grid grid-cols-2 gap-3">
             <select
-              className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
-              value={speaker.sexo}
-              onChange={(e) => onUpdate(speaker.id, { sexo: e.target.value as Sexo })}
+              className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
+              value={localSexo}
+              onChange={handleSexoChange}
             >
               <option value="Hombre">Hombre</option>
               <option value="Mujer">Mujer</option>
             </select>
             <select
-              className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
-              value={speaker.order || ""}
-              onChange={(e) =>
-                onUpdate(speaker.id, {
-                  order: e.target.value ? (Number.parseInt(e.target.value) as SpeakerOrder) : null,
-                })
-              }
+              className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
+              value={localOrder}
+              onChange={handleOrderChange}
             >
               <option value="">Orden</option>
               {SPEAKER_ORDERS.map((o) => (
@@ -162,6 +204,19 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
 }) => {
   const { fontSize } = usePreferences()
   const cardRef = useRef<HTMLDivElement>(null)
+  
+  // Local state for form fields
+  const [localOrder, setLocalOrder] = useState(hymn.order || "")
+
+  // Sync local state when hymn prop changes
+  useEffect(() => {
+    setLocalOrder(hymn.order || "")
+  }, [hymn.order])
+
+  // Debounced update function using custom hook
+  const debouncedUpdate = useDebounce((id: number, updates: Partial<AssignedHymn>) => {
+    onUpdate(id, updates)
+  }, 800)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -181,10 +236,16 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
     onDragStart?.(e)
   }
 
+  const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value
+    setLocalOrder(value)
+    debouncedUpdate(hymn.id, { order: value as HymnOrder })
+  }
+
   return (
     <div
       ref={cardRef}
-      className={`bg-white dark:bg-gray-800 dark:border-gray-600 rounded-lg shadow-sm border border-gray-200 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
+      className={`bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-3 transition-all ${isDragging ? "opacity-50" : ""}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -200,24 +261,24 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
           </div>
         </div>
         <div className="flex-grow">
-          <p className="font-bold text-gray-800 dark:text-gray-300">
+          <p className="font-bold text-gray-800 dark:text-white">
             {hymn.number} - {hymn.title}
           </p>
           {hymn.order && <p className={`text-sm text-gray-500 dark:text-gray-400 ${getFontSizeClass()}`}>{hymn.order}</p>}
         </div>
-        <button className="text-gray-400 p-1 rounded-full hover:bg-gray-100">
+        <button className="text-gray-400 dark:text-gray-500 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
           <ChevronDownIcon className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
         </button>
       </div>
       {isExpanded && (
         <div
-          className="mt-3 pt-3 border-t border-gray-100 grid gap-3 animate-fade-in-up"
+          className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700 grid gap-3 animate-fade-in-up"
           onClick={(e) => e.stopPropagation()}
         >
           <select
-            className={`w-full px-3 py-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
-            value={hymn.order || ""}
-            onChange={(e) => onUpdate(hymn.id, { order: e.target.value as HymnOrder })}
+            className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
+            value={localOrder}
+            onChange={handleOrderChange}
           >
             <option value="">Seleccionar orden</option>
             {HYMN_ORDERS.map((o) => (

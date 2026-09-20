@@ -10,6 +10,7 @@ import { AgendaSpeakerItem } from "./agenda-items"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import { usePreferences } from "../lib/preferences-context"
+import { useDebounce } from "../lib/utils"
 
 export const SpeakersScreen: React.FC = () => {
   const { fontSize } = usePreferences()
@@ -53,8 +54,12 @@ export const SpeakersScreen: React.FC = () => {
   }, [])
 
   const handleUpdateSpeaker = useCallback(async (id: number, updates: Partial<AssignedSpeaker>) => {
-    const updatedSpeaker = await apiService.speaker.updateSpeaker(id, updates)
-    setSpeakers((currentSpeakers) => currentSpeakers.map((s) => (s.id === id ? updatedSpeaker : s)))
+    try {
+      const updatedSpeaker = await apiService.speaker.updateSpeaker(id, updates)
+      setSpeakers((currentSpeakers) => currentSpeakers.map((s) => (s.id === id ? updatedSpeaker : s)))
+    } catch (error) {
+      console.error("Failed to update speaker:", error)
+    }
   }, [])
 
   const { unassigned, scheduled, used } = useMemo(() => {
@@ -162,7 +167,7 @@ export const SpeakersScreen: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
       <div className="p-4 bg-white dark:bg-gray-800 shadow-md sticky top-0 z-10">
         <div className="flex border-b">
           <TabButton
@@ -254,10 +259,10 @@ export const SpeakersScreen: React.FC = () => {
             )}
           </>
         ) : (
-          <div className={`overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
+          <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedSpeakers.map(([date, speakersInDate]) => (
               <div key={date}>
-                <h2 className="text-sm font-semibold text-gray-500 mb-2">
+                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
                   {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
                     weekday: "long",
                     year: "numeric",
@@ -265,7 +270,7 @@ export const SpeakersScreen: React.FC = () => {
                     day: "numeric",
                   })}
                 </h2>
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
                   {sortSpeakersByOrder(speakersInDate as AssignedSpeaker[]).map((speaker) => (
                     <div key={speaker.id} className="p-3">
                       <SpeakerItemContent speaker={speaker as AssignedSpeaker} />
@@ -306,13 +311,13 @@ const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolea
 }) => (
   <div className="flex items-center space-x-3">
     {showIcon && speaker.order && (
-      <div className="bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0">
-        <span className="text-sm font-bold text-gray-600">{speaker.order}º</span>
+      <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0">
+        <span className="text-sm font-bold text-gray-600 dark:text-gray-300">{speaker.order}º</span>
       </div>
     )}
     <div className="flex-grow">
-      <p className="font-bold text-gray-800">{speaker.name}</p>
-      {showTopic && speaker.topic && <p className="text-sm text-gray-500">{speaker.topic}</p>}
+      <p className="font-bold text-gray-800 dark:text-white">{speaker.name}</p>
+      {showTopic && speaker.topic && <p className="text-sm text-gray-500 dark:text-gray-400">{speaker.topic}</p>}
     </div>
   </div>
 )
@@ -326,6 +331,25 @@ interface EditableSpeakerItemProps {
 
 const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUpdate, isSelected, onSelect }) => {
   const { fontSize } = usePreferences()
+  
+  // Local state for form fields
+  const [localTopic, setLocalTopic] = useState(speaker.topic || "")
+  const [localLink, setLocalLink] = useState(speaker.link || "")
+  const [localSexo, setLocalSexo] = useState(speaker.sexo)
+  const [localOrder, setLocalOrder] = useState(speaker.order || "")
+
+  // Sync local state when speaker prop changes
+  useEffect(() => {
+    setLocalTopic(speaker.topic || "")
+    setLocalLink(speaker.link || "")
+    setLocalSexo(speaker.sexo)
+    setLocalOrder(speaker.order || "")
+  }, [speaker.topic, speaker.link, speaker.sexo, speaker.order])
+
+  // Debounced update function using custom hook
+  const debouncedUpdate = useDebounce((id: number, updates: Partial<AssignedSpeaker>) => {
+    onUpdate(id, updates)
+  }, 800)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -348,23 +372,30 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value ? (Number.parseInt(e.target.value, 10) as SpeakerOrder) : null
+    setLocalOrder(e.target.value)
     // Guardar orden junto con la fecha actual
-    onUpdate(speaker.id, {
+    debouncedUpdate(speaker.id, {
       order: value,
       assignedDate: speaker.assignedDate
     })
   }
 
   const handleTopicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onUpdate(speaker.id, { topic: e.target.value || null })
+    const value = e.target.value
+    setLocalTopic(value)
+    debouncedUpdate(speaker.id, { topic: value || null })
   }
 
   const handleSexoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onUpdate(speaker.id, { sexo: e.target.value as Sexo })
+    const value = e.target.value as Sexo
+    setLocalSexo(value)
+    debouncedUpdate(speaker.id, { sexo: value })
   }
 
   const handleLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onUpdate(speaker.id, { link: e.target.value || null })
+    const value = e.target.value
+    setLocalLink(value)
+    debouncedUpdate(speaker.id, { link: value || null })
   }
 
   return (
@@ -382,7 +413,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
           <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
             <select
               className={`text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none text-center w-full ${getFontSizeClass()}`}
-              value={speaker.sexo}
+              value={localSexo}
               onChange={handleSexoChange}
             >
               <option value="Hombre">Hombre</option>
@@ -390,7 +421,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
             </select>
             <select
               className={`text-sm p-2 border rounded-md bg-gray-800 text-white border-gray-800 appearance-none w-full ${getFontSizeClass()}`}
-              value={speaker.order || ""}
+              value={localOrder}
               onChange={handleOrderChange}
             >
               <option value="">Orden</option>
