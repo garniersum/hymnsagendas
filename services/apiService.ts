@@ -85,34 +85,38 @@ export const apiService = {
       
       // Si hay assignedDate, necesitamos manejar la asignación a agenda
       if (updates.assignedDate !== undefined) {
-        let agenda = updates.assignedDate ? await agendaService.getAgendaByDate(updates.assignedDate) : null
-        console.log('Agenda found:', agenda)
+        if (updates.assignedDate === null) {
+          // Remover de agenda - usar la fecha actual del himno
+          console.log('Removing hymn from agenda')
+          const currentAgenda = hymn.assignedDate ? await agendaService.getAgendaByDate(hymn.assignedDate) : null
+          if (currentAgenda) {
+            await hymnService.removeFromAgenda(id, currentAgenda.id)
+          }
+        } else {
+          // Asignar o actualizar en agenda
+          let agenda = await agendaService.getAgendaByDate(updates.assignedDate)
+          console.log('Agenda found:', agenda)
 
-        // Crear agenda si no existe
-        if (!agenda && updates.assignedDate) {
-          console.log('Creating new agenda for date:', updates.assignedDate)
-          agenda = await agendaService.createAgenda({
-            date: updates.assignedDate,
-            conducting_id: null,
-            presiding_id: null,
-            meeting_type: null,
-            is_barrio: false,
-            is_rama: false,
-            is_estaca: false,
-            is_distrito: false,
-            asuntos_barrio: false,
-            asuntos_estaca: false,
-            domingo_testimonios: false
-          })
-          console.log('Agenda created:', agenda)
-        }
+          // Crear agenda si no existe
+          if (!agenda) {
+            console.log('Creating new agenda for date:', updates.assignedDate)
+            agenda = await agendaService.createAgenda({
+              date: updates.assignedDate,
+              conducting_id: null,
+              presiding_id: null,
+              meeting_type: null,
+              is_barrio: false,
+              is_rama: false,
+              is_estaca: false,
+              is_distrito: false,
+              asuntos_barrio: false,
+              asuntos_estaca: false,
+              domingo_testimonios: false
+            })
+            console.log('Agenda created:', agenda)
+          }
 
-        if (agenda) {
-          if (updates.assignedDate === null) {
-            // Remover de agenda
-            console.log('Removing hymn from agenda')
-            await hymnService.removeFromAgenda(id, agenda.id)
-          } else {
+          if (agenda) {
             // Asignar o actualizar en agenda
             console.log('Assigning hymn to agenda:', { id, agendaId: agenda.id, order: updates.order })
             const existing = await hymnService.getHymnsWithAssignments(updates.assignedDate)
@@ -228,35 +232,38 @@ export const apiService = {
       
       // Si hay assignedDate, necesitamos manejar la asignación a agenda
       if (updates.assignedDate !== undefined) {
-        let agenda = updates.assignedDate ? await agendaService.getAgendaByDate(updates.assignedDate) : null
-        console.log('Agenda found:', agenda)
+        if (updates.assignedDate === null) {
+          // Remover de agenda - usar la fecha actual del speaker
+          console.log('Removing speaker from agenda')
+          const currentAgenda = speaker.assignedDate ? await agendaService.getAgendaByDate(speaker.assignedDate) : null
+          if (currentAgenda) {
+            await speakerService.removeFromAgenda(id, currentAgenda.id)
+          }
+        } else {
+          // Asignar o actualizar en agenda
+          let agenda = await agendaService.getAgendaByDate(updates.assignedDate)
+          console.log('Agenda found:', agenda)
 
-        // Crear agenda si no existe
-        if (!agenda && updates.assignedDate) {
-          console.log('Creating new agenda for date:', updates.assignedDate)
-          agenda = await agendaService.createAgenda({
-            date: updates.assignedDate,
-            conducting_id: null,
-            presiding_id: null,
-            meeting_type: null,
-            is_barrio: false,
-            is_rama: false,
-            is_estaca: false,
-            is_distrito: false,
-            asuntos_barrio: false,
-            asuntos_estaca: false,
-            domingo_testimonios: false
-          })
-          console.log('Agenda created:', agenda)
-        }
+          // Crear agenda si no existe
+          if (!agenda) {
+            console.log('Creating new agenda for date:', updates.assignedDate)
+            agenda = await agendaService.createAgenda({
+              date: updates.assignedDate,
+              conducting_id: null,
+              presiding_id: null,
+              meeting_type: null,
+              is_barrio: false,
+              is_rama: false,
+              is_estaca: false,
+              is_distrito: false,
+              asuntos_barrio: false,
+              asuntos_estaca: false,
+              domingo_testimonios: false
+            })
+            console.log('Agenda created:', agenda)
+          }
 
-        if (agenda) {
-          if (updates.assignedDate === null) {
-            // Remover de agenda
-            console.log('Removing speaker from agenda')
-            await speakerService.removeFromAgenda(id, agenda.id)
-          } else {
-            // Asignar o actualizar en agenda
+          if (agenda) {
             console.log('Assigning speaker to agenda:', { id, agendaId: agenda.id, order: updates.order })
             const existing = await speakerService.getSpeakersWithAssignments(updates.assignedDate)
             const existingAssignment = existing.find(s => s.id === id)

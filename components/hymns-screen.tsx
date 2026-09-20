@@ -62,6 +62,29 @@ export const HymnsScreen: React.FC = () => {
     }
   }, [])
 
+  const handleDeleteHymn = useCallback(async (id: number) => {
+    try {
+      const hymn = hymns.find(h => h.id === id)
+      if (!hymn || !hymn.assignedDate) return
+
+      // Get the agenda for the assigned date
+      const agenda = await apiService.agenda.getAgendaByDate(hymn.assignedDate)
+      if (!agenda) return
+
+      // Remove the hymn from the agenda
+      await apiService.hymn.updateHymn(id, { assignedDate: null, order: null })
+      
+      // Update local state
+      setHymns((currentHymns) => 
+        currentHymns.map((h) => 
+          h.id === id ? { ...h, assignedDate: null, order: null } : h
+        )
+      )
+    } catch (error) {
+      console.error("Failed to delete hymn assignment:", error)
+    }
+  }, [hymns])
+
   const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
     const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -217,6 +240,7 @@ export const HymnsScreen: React.FC = () => {
                         onDrop={(e) => handleDrop(e, hymn.id, date)}
                         isDragging={draggedHymnId === hymn.id}
                         onUpdate={handleUpdateHymn}
+                        onDelete={handleDeleteHymn}
                         isExpanded={expandedHymnId === hymn.id}
                         onToggleExpand={() => setExpandedHymnId((prev) => (prev === hymn.id ? null : hymn.id))}
                       />

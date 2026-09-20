@@ -62,6 +62,29 @@ export const SpeakersScreen: React.FC = () => {
     }
   }, [])
 
+  const handleDeleteSpeaker = useCallback(async (id: number) => {
+    try {
+      const speaker = speakers.find(s => s.id === id)
+      if (!speaker || !speaker.assignedDate) return
+
+      // Get the agenda for the assigned date
+      const agenda = await apiService.agenda.getAgendaByDate(speaker.assignedDate)
+      if (!agenda) return
+
+      // Remove the speaker from the agenda
+      await apiService.speaker.updateSpeaker(id, { assignedDate: null, order: null })
+      
+      // Update local state
+      setSpeakers((currentSpeakers) => 
+        currentSpeakers.map((s) => 
+          s.id === id ? { ...s, assignedDate: null, order: null } : s
+        )
+      )
+    } catch (error) {
+      console.error("Failed to delete speaker assignment:", error)
+    }
+  }, [speakers])
+
   const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
     const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -205,6 +228,7 @@ export const SpeakersScreen: React.FC = () => {
                         key={speaker.id}
                         speaker={speaker as AssignedSpeaker}
                         onUpdate={handleUpdateSpeaker}
+                        onDelete={handleDeleteSpeaker}
                         isExpanded={expandedSpeakerId === speaker.id}
                         onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
                         draggable
