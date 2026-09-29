@@ -11,6 +11,7 @@ import { BottomNav } from "../components/bottom-nav"
 
 const App: React.FC = () => {
   const [page, setPage] = useState<Page>("agenda")
+  const [isEditingAgenda, setIsEditingAgenda] = useState(false)
 
   const renderPage = () => {
     switch (page) {
@@ -21,7 +22,7 @@ const App: React.FC = () => {
       case "discursantes":
         return <SpeakersScreen />
       case "agenda":
-        return <AgendaScreen />
+        return <AgendaScreen onEditingChange={setIsEditingAgenda} />
       default:
         return <HomeScreen setPage={setPage} />
     }
@@ -31,7 +32,7 @@ const App: React.FC = () => {
     <div className="md:flex md:justify-center md:items-center md:min-h-screen md:bg-gray-200 bg-gray-50 h-screen w-full">
       <div className="w-full h-full md:max-w-sm md:h-[800px] md:max-h-[90vh] bg-gray-50 md:rounded-3xl md:shadow-2xl overflow-hidden relative flex flex-col">
         <main className={`flex-grow overflow-hidden ${page === "perfil" ? "" : "pb-16"}`}>{renderPage()}</main>
-        {page !== "perfil" && <BottomNav activePage={page} setPage={setPage} />}
+        {page !== "perfil" && !isEditingAgenda && <BottomNav activePage={page} setPage={setPage} />}
       </div>
     </div>
   )

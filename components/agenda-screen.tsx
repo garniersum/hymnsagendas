@@ -4,9 +4,10 @@ import type React from "react"
 import { useState, useEffect, useMemo } from "react"
 import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, type Leader, type AssignedSpeaker, type AssignedHymn } from "../types"
 import { apiService } from "../services/apiService"
-import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon } from "./icons"
+import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon, TrashIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
 import { usePreferences } from "../lib/preferences-context"
+import { ConfirmModal } from "./confirm-modal"
 
 const AGENDA_TYPES = ["Reunión sacramental", "Servicio bautismal", "Conferencia", "Noche de hogar"] as const
 const UNIT_OPTIONS = [
@@ -566,7 +567,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </div>
         </div>
 
-        <div className="absolute bottom-16 left-4 right-4 z-10 flex gap-2">
+        <div className="absolute bottom-4 left-4 right-4 z-10 flex gap-2">
           {onCancel && (
             <button
               onClick={onCancel}
@@ -694,7 +695,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   )
 }
 
-const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ agenda, onClick }) => {
+const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void; onDelete: () => void }> = ({ agenda, onClick, onDelete }) => {
   const { fontSize } = usePreferences()
   const dateObj = new Date(agenda.date + "T00:00:00")
   const isPastDate = dateObj < new Date()
@@ -721,23 +722,63 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void }> = ({ age
     .map((item) => `• ${item}`)
     .join("\n")
 
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setShowDeleteModal(true)
+  }
+
+  const handleDeleteConfirm = () => {
+    setShowDeleteModal(false)
+    setIsDeleting(true)
+    setTimeout(() => {
+      onDelete()
+    }, 300) // Wait for fade out animation
+  }
+
+  const handleDeleteCancel = () => {
+    setShowDeleteModal(false)
+  }    
+
   return (
-    <div
-      onClick={onClick}
-      className="flex items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors mb-3"
-    >
-      <div className="bg-gray-200 dark:bg-gray-700 rounded p-2 flex-shrink-0 mr-4">
-        <CalendarIcon className="w-6 h-6 text-gray-600 dark:text-gray-300" />
+    <>
+      <div
+        onClick={onClick}
+        className={`flex items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-all mb-3 ${isDeleting ? "opacity-0 transition-opacity duration-300" : ""}`}
+      >
+        <div className="flex flex-col items-center mr-4">
+          <div className="bg-gray-200 dark:bg-gray-700 rounded p-2 flex-shrink-0">
+            <CalendarIcon className="w-6 h-6 text-gray-600 dark:text-gray-300" />
+          </div>
+          <button
+            onClick={(e) => handleDeleteClick(e)}
+            className="mt-2 text-gray-400 hover:text-red-500 transition-colors"
+            aria-label="Eliminar agenda"
+          >
+            <TrashIcon className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="flex-grow">
+          <p className="font-bold text-gray-800 dark:text-white capitalize">{formattedDate}</p>
+          {details && <p className={`text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line ${getFontSizeClass()}`}>{details}</p>}
+        </div>
       </div>
-      <div className="flex-grow">
-        <p className="font-bold text-gray-800 dark:text-white capitalize">{formattedDate}</p>
-        {details && <p className={`text-sm text-gray-500 dark:text-gray-400 whitespace-pre-line ${getFontSizeClass()}`}>{details}</p>}
-      </div>
-    </div>
+      <ConfirmModal
+        isOpen={showDeleteModal}
+        title="Eliminar agenda"
+        message={`¿Estás seguro de que quieres eliminar la agenda del ${formattedDate}?`}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+      />
+    </>
   )
 }
 
-export const AgendaScreen: React.FC = () => {
+export const AgendaScreen: React.FC<{ onEditingChange?: (isEditing: boolean) => void }> = ({ onEditingChange }) => {
   const { fontSize } = usePreferences()
   const [isCreating, setIsCreating] = useState(false)
   const [editingAgenda, setEditingAgenda] = useState<Agenda | null>(null)
@@ -771,6 +812,10 @@ export const AgendaScreen: React.FC = () => {
     }
     fetchAgendas()
   }, [])
+
+  useEffect(() => {
+    onEditingChange?.(isCreating || editingAgenda !== null)
+  }, [isCreating, editingAgenda, onEditingChange])
 
   if (isCreating || editingAgenda) {
     return (
@@ -806,6 +851,15 @@ export const AgendaScreen: React.FC = () => {
               key={agenda.id}
               agenda={agenda}
               onClick={() => setEditingAgenda(agenda)}
+              onDelete={async () => {
+                try {
+                  await apiService.agenda.deleteAgenda(agenda.id)
+                  setAgendas((prev) => prev.filter((a) => a.id !== agenda.id))
+                } catch (error) {
+                  console.error("Failed to delete agenda", error)
+                  alert("Error al eliminar la agenda")
+                }
+              }}
             />
           ))}
         </div>
