@@ -204,11 +204,13 @@ export const HymnsScreen: React.FC = () => {
             title="Asignados"
             isActive={activeTab === "disponibles"}
             onClick={() => setActiveTab("disponibles")}
+            fontSizeClass={getFontSizeClass()}
           />
           <TabButton
             title="Utilizados"
             isActive={activeTab === "utilizados"}
             onClick={() => setActiveTab("utilizados")}
+            fontSizeClass={getFontSizeClass()}
           />
         </div>
       </div>
@@ -221,13 +223,16 @@ export const HymnsScreen: React.FC = () => {
             <div className={`dark:bg-gray-900 absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24 ${getFontSizeClass()}`}>
               {scheduledHymnsGroups.map(([date, hymnsInDate]) => (
                 <div key={date}>
-                  <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2`}>
-                    {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
+                  <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2 ${getFontSizeClass()}`}>
+                    {(() => {
+                      const dateObj = new Date(date + "T00:00:00")
+                      const month = dateObj.toLocaleDateString("es-ES", { month: "long" })
+                      const capitalizedMonth = month.charAt(0).toUpperCase() + month.slice(1)
+                      const day = dateObj.getDate()
+                      const year = dateObj.getFullYear()
+                      const weekday = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
+                      return `${capitalizedMonth} ${day} de ${year}, ${weekday}`
+                    })()}
                   </h2>
                   <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
                     {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
@@ -293,18 +298,21 @@ export const HymnsScreen: React.FC = () => {
           <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedHymns.map(([date, hymnsInDate]) => (
               <div key={date}>
-                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
-                  {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
+                <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2 ${getFontSizeClass()}`}>
+                  {(() => {
+                    const dateObj = new Date(date + "T00:00:00")
+                    const month = dateObj.toLocaleDateString("es-ES", { month: "long" })
+                    const capitalizedMonth = month.charAt(0).toUpperCase() + month.slice(1)
+                    const day = dateObj.getDate()
+                    const year = dateObj.getFullYear()
+                    const weekday = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
+                    return `${capitalizedMonth} ${day} de ${year}, ${weekday}`
+                  })()}
                 </h2>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
                   {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
                     <div key={hymn.id} className="p-3">
-                      <HymnItemContent hymn={hymn as AssignedHymn} />
+                      <HymnItemContent hymn={hymn as AssignedHymn} fontSizeClass={getFontSizeClass()} />
                     </div>
                   ))}
                 </div>
@@ -335,7 +343,7 @@ export const HymnsScreen: React.FC = () => {
   )
 }
 
-const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean }> = ({ hymn, showIcon = true }) => (
+const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean; fontSizeClass?: string }> = ({ hymn, showIcon = true, fontSizeClass = "" }) => (
   <div className="flex items-center space-x-3">
     {showIcon && (
       <div className="bg-gray-200 dark:bg-gray-700 rounded p-2 flex-shrink-0">
@@ -346,7 +354,7 @@ const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean }> = ({
       <p className="font-bold text-gray-800 dark:text-white">
         {hymn.number} - {hymn.title}
       </p>
-      {hymn.order && <p className="text-sm text-gray-500 dark:text-gray-400">{hymn.order}</p>}
+      {hymn.order && <p className={`text-sm text-gray-500 dark:text-gray-400 ${fontSizeClass}`}>{hymn.order}</p>}
     </div>
   </div>
 )

@@ -197,11 +197,13 @@ export const SpeakersScreen: React.FC = () => {
             title="Asignados"
             isActive={activeTab === "disponibles"}
             onClick={() => setActiveTab("disponibles")}
+            fontSizeClass={getFontSizeClass()}
           />
           <TabButton
             title="Ya discursaron"
             isActive={activeTab === "utilizados"}
             onClick={() => setActiveTab("utilizados")}
+            fontSizeClass={getFontSizeClass()}
           />
         </div>
       </div>
@@ -214,13 +216,16 @@ export const SpeakersScreen: React.FC = () => {
             <div className={`absolute inset-0 overflow-y-auto p-4 space-y-6 pb-24 ${getFontSizeClass()}`}>
               {scheduledSpeakersGroups.map(([date, speakersInDate]) => (
                 <div key={date}>
-                  <h2 className="text-sm font-semibold text-gray-500 mb-2">
-                    {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
+                  <h2 className={`text-sm font-semibold text-gray-500 mb-2 ${getFontSizeClass()}`}>
+                    {(() => {
+                      const dateObj = new Date(date + "T00:00:00")
+                      const month = dateObj.toLocaleDateString("es-ES", { month: "long" })
+                      const capitalizedMonth = month.charAt(0).toUpperCase() + month.slice(1)
+                      const day = dateObj.getDate()
+                      const year = dateObj.getFullYear()
+                      const weekday = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
+                      return `${capitalizedMonth} ${day} de ${year}, ${weekday}`
+                    })()}
                   </h2>
                   <div className="space-y-2">
                     {sortSpeakersByOrder(speakersInDate as AssignedSpeaker[]).map((speaker) => (
@@ -286,18 +291,21 @@ export const SpeakersScreen: React.FC = () => {
           <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
             {groupedUsedSpeakers.map(([date, speakersInDate]) => (
               <div key={date}>
-                <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
-                  {new Date(date + "T00:00:00").toLocaleDateString("es-ES", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
+                <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2 ${getFontSizeClass()}`}>
+                  {(() => {
+                    const dateObj = new Date(date + "T00:00:00")
+                    const month = dateObj.toLocaleDateString("es-ES", { month: "long" })
+                    const capitalizedMonth = month.charAt(0).toUpperCase() + month.slice(1)
+                    const day = dateObj.getDate()
+                    const year = dateObj.getFullYear()
+                    const weekday = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
+                    return `${capitalizedMonth} ${day} de ${year}, ${weekday}`
+                  })()}
                 </h2>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
                   {sortSpeakersByOrder(speakersInDate as AssignedSpeaker[]).map((speaker) => (
                     <div key={speaker.id} className="p-3">
-                      <SpeakerItemContent speaker={speaker as AssignedSpeaker} />
+                      <SpeakerItemContent speaker={speaker as AssignedSpeaker} fontSizeClass={getFontSizeClass()} />
                     </div>
                   ))}
                 </div>
@@ -328,20 +336,21 @@ export const SpeakersScreen: React.FC = () => {
   )
 }
 
-const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolean; showTopic?: boolean }> = ({
+const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolean; showTopic?: boolean; fontSizeClass?: string }> = ({
   speaker,
   showIcon = true,
   showTopic = true,
+  fontSizeClass = "",
 }) => (
   <div className="flex items-center space-x-3">
     {showIcon && speaker.order && (
       <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0">
-        <span className="text-sm font-bold text-gray-600 dark:text-gray-300">{speaker.order}º</span>
+        <span className={`text-sm font-bold text-gray-600 dark:text-gray-300 ${fontSizeClass}`}>{speaker.order}º</span>
       </div>
     )}
     <div className="flex-grow">
       <p className="font-bold text-gray-800 dark:text-white">{speaker.name}</p>
-      {showTopic && speaker.topic && <p className="text-sm text-gray-500 dark:text-gray-400">{speaker.topic}</p>}
+      {showTopic && speaker.topic && <p className={`text-sm text-gray-500 dark:text-gray-400 ${fontSizeClass}`}>{speaker.topic}</p>}
     </div>
   </div>
 )

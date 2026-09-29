@@ -488,19 +488,21 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         <div>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-300">Discursantes:</h2>
-            <button
-              onClick={() => {
-                if (!selectedDate) {
-                  alert("Selecciona una fecha primero")
-                  return
-                }
-                setSheetType("speakers")
-              }}
-              className="text-blue-600 hover:bg-blue-50 p-1 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-              aria-label="Añadir discursante"
-            >
-              <PlusIcon className="w-6 h-6" />
-            </button>
+            {existingAgenda && (
+              <button
+                onClick={() => {
+                  if (!selectedDate) {
+                    alert("Selecciona una fecha primero")
+                    return
+                  }
+                  setSheetType("speakers")
+                }}
+                className="text-blue-600 hover:bg-blue-50 p-1 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                aria-label="Añadir discursante"
+              >
+                <PlusIcon className="w-6 h-6" />
+              </button>
+            )}
           </div>
           <div className="space-y-2">
             {loading ? (
@@ -529,19 +531,21 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         <div>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-300">Himnos:</h2>
-            <button
-              onClick={() => {
-                if (!selectedDate) {
-                  alert("Selecciona una fecha primero")
-                  return
-                }
-                setSheetType("hymns")
-              }}
-              className="text-blue-600 hover:bg-blue-50 p-1 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-              aria-label="Añadir himno"
-            >
-              <PlusIcon className="w-6 h-6" />
-            </button>
+            {existingAgenda && (
+              <button
+                onClick={() => {
+                  if (!selectedDate) {
+                    alert("Selecciona una fecha primero")
+                    return
+                  }
+                  setSheetType("hymns")
+                }}
+                className="text-blue-600 hover:bg-blue-50 p-1 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                aria-label="Añadir himno"
+              >
+                <PlusIcon className="w-6 h-6" />
+              </button>
+            )}
           </div>
           <div className="space-y-2">
             {loading ? (
@@ -567,7 +571,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </div>
         </div>
 
-        <div className="absolute bottom-4 left-4 right-4 z-10 flex gap-2">
+        <div className="absolute bottom-10 left-4 right-4 z-10 flex gap-2">
           {onCancel && (
             <button
               onClick={onCancel}
