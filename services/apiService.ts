@@ -5,6 +5,7 @@ import { hymnService } from './hymnService'
 import { speakerService } from './speakerService'
 import { agendaService } from './agendaService'
 import { leaderService } from './leaderService'
+import { collectionService } from './collectionService'
 import { Hymn, Speaker, HymnOrder, SpeakerOrder } from '../types'
 import { supabase } from '../lib/supabase'
 
@@ -391,6 +392,17 @@ export const apiService = {
         return null
       }
       return leaderService.getLeaderById(id)
+    }
+  },
+
+  // CollectionService wrapper
+  collection: {
+    getCollections: async () => {
+      if (!isSupabaseConfigured()) {
+        console.warn('Supabase not configured, returning empty array')
+        return []
+      }
+      return collectionService.getCollections()
     }
   }
 }
