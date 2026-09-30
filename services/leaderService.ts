@@ -10,16 +10,17 @@ const checkSupabaseConfig = () => {
 
 export const leaderService = {
   // Obtener todos los leaders
-  getLeaders: async (): Promise<Leader[]> => {
-    checkSupabaseConfig()
-    const { data, error } = await supabase!
-      .from('leaders')
-      .select('*')
-      .order('name', { ascending: true })
+getLeaders: async (): Promise<Leader[]> => {
+  checkSupabaseConfig()
+  const { data, error } = await supabase!
+    .from('leaders')
+    .select('*')
+    .eq('is_active', true)  // Agregar este filtro
+    .order('name', { ascending: true })
 
-    if (error) throw error
-    return data || []
-  },
+  if (error) throw error
+  return data || []
+},
 
   // Obtener leader por ID
   getLeaderById: async (id: number): Promise<Leader | null> => {
