@@ -14,7 +14,9 @@ export interface Hymn {
   number: number;
   title: string;
   collection_id: number | null;
+  collection: string | null;
   topic_id: number | null;
+  topic: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -48,6 +50,7 @@ export interface Leader {
   id: number;
   name: string;
   role: string | null;
+  is_active: boolean;
   created_at?: string;
   updated_at?: string;
 }
