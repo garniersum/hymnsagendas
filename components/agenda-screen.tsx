@@ -855,6 +855,30 @@ export const AgendaScreen: React.FC<{ onEditingChange?: (isEditing: boolean) => 
     fetchAgendas()
   }, [])
 
+    const handleAutoGenerate = async () => {
+    try {
+      setLoading(true)
+      const result = await fetch('/api/auto-generate-agenda', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${process.env.NEXT_PUBLIC_CRON_SECRET}`
+        }
+      })
+      const data = await result.json()
+      alert(data.message)
+      if (data.success) {
+        // Recargar las agendas
+        const agendasData = await apiService.agenda.getAgendas()
+        const sorted = agendasData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        setAgendas(sorted)
+      }
+    } catch (error) {
+      alert('Error al generar agenda automáticamente')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     onEditingChange?.(isCreating || editingAgenda !== null)
   }, [isCreating, editingAgenda, onEditingChange])
@@ -875,13 +899,25 @@ export const AgendaScreen: React.FC<{ onEditingChange?: (isEditing: boolean) => 
     <div className="p-4 h-full flex flex-col bg-gray-50 dark:bg-gray-900">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Agendas</h1>
-        <button
-          onClick={() => setIsCreating(true)}
-          className="bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform"
-          aria-label="Crear nueva agenda"
-        >
-          <PlusIcon className="w-6 h-6" />
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleAutoGenerate}
+            className="bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform"
+            aria-label="Generar agenda automáticamente"
+            title="Generar agenda automáticamente"
+          >
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button
+            onClick={() => setIsCreating(true)}
+            className="bg-blue-600 text-white rounded-full p-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform"
+            aria-label="Crear nueva agenda"
+          >
+            <PlusIcon className="w-6 h-6" />
+          </button>
+        </div>
       </div>
 
       {loading ? (
