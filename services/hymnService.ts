@@ -14,11 +14,19 @@ export const hymnService = {
     checkSupabaseConfig()
     const { data, error } = await supabase!
       .from('hymns')
-      .select('*')
+      .select(`
+        *,
+        hymn_collections(collection),
+        hymn_topics(topic)
+      `)
       .order('number', { ascending: true })
 
     if (error) throw error
-    return data || []
+    return (data || []).map(hymn => ({
+      ...hymn,
+      collection: (hymn as any).hymn_collections?.collection || null,
+      topic: (hymn as any).hymn_topics?.topic || null
+    }))
   },
 
   // Obtener todos los himnos con sus asignaciones (futuras y pasadas)
@@ -26,16 +34,18 @@ export const hymnService = {
     checkSupabaseConfig()
     const today = new Date().toISOString().split('T')[0]
     
-    const { data, error } = await supabase!
-      .from('hymns')
-      .select(`
-        *,
-        agenda_hymns(
-          order,
-          agendas!inner(date)
-        )
-      `)
-      .order('number', { ascending: true })
+const { data, error } = await supabase!
+  .from('hymns')
+  .select(`
+    *,
+    hymn_collections(collection),
+    hymn_topics(topic),
+    agenda_hymns(
+      order,
+      agendas!inner(date)
+    )
+  `)
+  .order('number', { ascending: true })
 
     if (error) throw error
 
@@ -48,6 +58,8 @@ export const hymnService = {
         // Himno sin asignación
         hymnsWithAssignments.push({
           ...hymn,
+          collection: (hymn as any).hymn_collections?.collection || null,
+          topic: (hymn as any).hymn_topics?.topic || null,
           assignedDate: null,
           order: null
         })
@@ -71,6 +83,8 @@ export const hymnService = {
         if (relevantAssignment) {
           hymnsWithAssignments.push({
             ...hymn,
+            collection: (hymn as any).hymn_collections?.collection || null,
+            topic: (hymn as any).hymn_topics?.topic || null,
             assignedDate: relevantAssignment.agendas.date,
             order: relevantAssignment.order
           })
@@ -78,6 +92,8 @@ export const hymnService = {
           // Fallback: sin asignación
           hymnsWithAssignments.push({
             ...hymn,
+            collection: (hymn as any).hymn_collections?.collection || null,
+            topic: (hymn as any).hymn_topics?.topic || null,
             assignedDate: null,
             order: null
           })
@@ -95,6 +111,8 @@ export const hymnService = {
       .from('hymns')
       .select(`
         *,
+        hymn_collections(collection),
+        hymn_topics(topic),
         agenda_hymns!inner(
           order,
           agendas!inner(date)
@@ -107,6 +125,8 @@ export const hymnService = {
 
     return (data || []).map(hymn => ({
       ...hymn,
+      collection: (hymn as any).hymn_collections?.collection || null,
+      topic: (hymn as any).hymn_topics?.topic || null,
       assignedDate: date,
       order: (hymn as any).agenda_hymns[0]?.order || null
     }))
@@ -116,11 +136,13 @@ export const hymnService = {
   getAvailableHymns: async (): Promise<Hymn[]> => {
     checkSupabaseConfig()
     const today = new Date().toISOString().split('T')[0]
-    
+
     const { data, error } = await supabase!
       .from('hymns')
       .select(`
         *,
+        hymn_collections(collection),
+        hymn_topics(topic),
         agenda_hymns(
           agendas!inner(date)
         )
@@ -129,7 +151,11 @@ export const hymnService = {
 
     if (error) throw error
 
-    return (data || []).filter(hymn => {
+    return (data || []).map(hymn => ({
+      ...hymn,
+      collection: (hymn as any).hymn_collections?.collection || null,
+      topic: (hymn as any).hymn_topics?.topic || null
+    })).filter(hymn => {
       const assignments = (hymn as any).agenda_hymns || []
       return !assignments.some((a: any) => a.agendas.date >= today)
     })
@@ -139,11 +165,13 @@ export const hymnService = {
   getUsedHymns: async (): Promise<AssignedHymn[]> => {
     checkSupabaseConfig()
     const today = new Date().toISOString().split('T')[0]
-    
+
     const { data, error } = await supabase!
       .from('hymns')
       .select(`
         *,
+        hymn_collections(collection),
+        hymn_topics(topic),
         agenda_hymns!inner(
           order,
           agendas!inner(date)
@@ -154,13 +182,15 @@ export const hymnService = {
     if (error) throw error
 
     const usedHymns: AssignedHymn[] = []
-    
+
     for (const hymn of data || []) {
       const assignments = (hymn as any).agenda_hymns || []
       for (const assignment of assignments) {
         if (assignment.agendas.date < today) {
           usedHymns.push({
             ...hymn,
+            collection: (hymn as any).hymn_collections?.collection || null,
+            topic: (hymn as any).hymn_topics?.topic || null,
             assignedDate: assignment.agendas.date,
             order: assignment.order
           })
@@ -175,11 +205,13 @@ export const hymnService = {
   getScheduledHymns: async (): Promise<AssignedHymn[]> => {
     checkSupabaseConfig()
     const today = new Date().toISOString().split('T')[0]
-    
+
     const { data, error } = await supabase!
       .from('hymns')
       .select(`
         *,
+        hymn_collections(collection),
+        hymn_topics(topic),
         agenda_hymns!inner(
           order,
           agendas!inner(date)
@@ -190,13 +222,15 @@ export const hymnService = {
     if (error) throw error
 
     const scheduledHymns: AssignedHymn[] = []
-    
+
     for (const hymn of data || []) {
       const assignments = (hymn as any).agenda_hymns || []
       for (const assignment of assignments) {
         if (assignment.agendas.date >= today) {
           scheduledHymns.push({
             ...hymn,
+            collection: (hymn as any).hymn_collections?.collection || null,
+            topic: (hymn as any).hymn_topics?.topic || null,
             assignedDate: assignment.agendas.date,
             order: assignment.order
           })
