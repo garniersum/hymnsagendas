@@ -315,7 +315,7 @@ export const HymnsScreen: React.FC = () => {
             {showUnassignedHymns && (
               <>
                 <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowUnassignedHymns(false)} />
-                <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+                <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 h-[80%] flex flex-col animate-fade-in-up">
 {/* Líneas 319-329 modificadas - Header con buscador y chips juntos */}
 <div className="p-4 border-b border-gray-100 space-y-3">
   <div className="relative">

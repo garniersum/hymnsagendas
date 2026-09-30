@@ -498,7 +498,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-300">Discursantes:</h2>
+            <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Discursantes:</h2>
             {existingAgenda && (
               <button
                 onClick={() => {
@@ -534,14 +534,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 />
               ))
             ) : (
-              selectedDate && <p className="text-lg text-gray-500">No hay discursantes asignados.</p>
+              selectedDate && <p className={`text-lg text-gray-500 ${getFontSizeClass()}`}>No hay discursantes asignados.</p>
             )}
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-300">Himnos:</h2>
+            <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Himnos:</h2>
             {existingAgenda && (
               <button
                 onClick={() => {
@@ -577,7 +577,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 />
               ))
             ) : (
-              selectedDate && <p className="text-lg text-gray-500">No hay himnos asignados.</p>
+              selectedDate && <p className={`text-lg text-gray-500 ${getFontSizeClass()}`}>No hay himnos asignados.</p>
             )}
           </div>
         </div>
@@ -588,7 +588,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
               onClick={onCancel}
               className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg font-medium"
             >
-              <span>Cancelar</span>
+              <span className={getFontSizeClass()}>Cancelar</span>
             </button>
           )}
           <button
@@ -633,7 +633,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
             className="flex-1 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg font-medium"
           >
             <PlusIcon className="w-5 h-5" />
-            <span>{existingAgenda ? "Guardar" : "Añadir"}</span>
+            <span className={getFontSizeClass()}>{existingAgenda ? "Guardar" : "Añadir"}</span>
           </button>
         </div>
 
@@ -646,7 +646,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 setSheetSearchTerm("")
               }}
             />
-            <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+            <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 h-[80%] flex flex-col animate-fade-in-up">
               <div className="p-4 border-b border-gray-100 flex justify-between items-center">
                 <h3 className="text-lg font-bold text-gray-800">
                   {sheetType === "speakers" ? "Seleccionar Discursante" : "Seleccionar Himno"}
@@ -664,7 +664,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 </button>
               </div>
 
-              <div className="p-4 border-b border-gray-100 pt-2">
+              <div className="p-4 pt-2">
                 <div className="relative">
                   <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
@@ -677,7 +677,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 </div>
               </div>
               {sheetType === "hymns" && (
-                <div className="flex gap-2 overflow-x-auto pb-2 px-4">
+                <div className="flex gap-2 overflow-x-auto pb-2 px-4 scrollbar-hide">
                   <button
                     onClick={() => setSelectedCollectionId(null)}
                     className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
