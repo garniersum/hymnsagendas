@@ -316,43 +316,47 @@ export const HymnsScreen: React.FC = () => {
               <>
                 <div className="absolute inset-0 bg-black/50 z-40" onClick={() => setShowUnassignedHymns(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
-                  <div className="p-4 border-b border-gray-100">
-                    <div className="relative">
-                      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="Buscar por nombre, número o tema"
-                        className="w-full pl-10 pr-4 py-2 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex gap-2 overflow-x-auto pb-2 px-4">
-                    <button
-                      onClick={() => setSelectedCollectionId(null)}
-                      className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
-                        selectedCollectionId === null
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
-                      }`}
-                    >
-                      Todas
-                    </button>
-                    {collections.map((collection) => (
-                      <button
-                        key={collection.id}
-                        onClick={() => setSelectedCollectionId(collection.id)}
-                        className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
-                          selectedCollectionId === collection.id
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
-                        }`}
-                      >
-                        {collection.collection}
-                      </button>
-                    ))}
-                  </div>
+{/* Líneas 319-329 modificadas - Header con buscador y chips juntos */}
+<div className="p-4 border-b border-gray-100 space-y-3">
+  <div className="relative">
+    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+    <input
+      type="text"
+      placeholder="Buscar por nombre, número o tema"
+      className="w-full pl-10 pr-4 py-2 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
+    />
+  </div>
+  
+  {/* Chips de colecciones - AGREGAR AQUÍ */}
+  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+    <button
+      onClick={() => setSelectedCollectionId(null)}
+      className={`px-3 py-1 rounded-full text-md font-medium whitespace-nowrap ${
+        selectedCollectionId === null
+          ? 'bg-blue-600 text-white'
+          : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+      }`}
+    >
+      Todos
+    </button>
+    {collections.map((collection) => (
+      <button
+        key={collection.id}
+        onClick={() => setSelectedCollectionId(collection.id)}
+        className={`px-3 py-1 rounded-full text-md whitespace-nowrap ${
+          selectedCollectionId === collection.id
+            ? 'bg-blue-600 text-white'
+            : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+        }`}
+      >
+        {collection.collection}
+      </button>
+    ))}
+  </div>
+</div>
+
                   <div className="overflow-y-auto p-4 pt-0 space-y-2 flex-1">
                     <div className="pt-4 pb-24">
                       {filteredAvailableHymns.length > 0 ? (
@@ -377,7 +381,7 @@ export const HymnsScreen: React.FC = () => {
             )}
           </>
         ) : (
-          <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
+          <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-1 flex-1 ${getFontSizeClass()}`}>
             {groupedUsedHymns.map(([date, hymnsInDate]) => (
               <div key={date}>
                 <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2 ${getFontSizeClass()}`}>
