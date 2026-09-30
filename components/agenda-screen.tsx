@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo } from "react"
-import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, type Leader, type AssignedSpeaker, type AssignedHymn } from "../types"
+import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, type Leader, type AssignedSpeaker, type AssignedHymn, type HymnCollection } from "../types"
 import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon, TrashIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
@@ -122,6 +122,8 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   const [asuntosBarrio, setAsuntosBarrio] = useState(existingAgenda?.asuntos_barrio || false)
   const [asuntosEstaca, setAsuntosEstaca] = useState(existingAgenda?.asuntos_estaca || false)
   const [domingoTestimonios, setDomingoTestimonios] = useState(existingAgenda?.domingo_testimonios || false)
+  const [collections, setCollections] = useState<HymnCollection[]>([])
+  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -138,14 +140,16 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     const fetchData = async () => {
       setLoading(true)
       try {
-        const [speakersData, hymnsData, leadersData] = await Promise.all([
+        const [speakersData, hymnsData, leadersData, collectionsData] = await Promise.all([
           apiService.speaker.getSpeakers(),
           apiService.hymn.getHymns(),
-          apiService.leader.getLeaders()
+          apiService.leader.getLeaders(),
+          apiService.collection.getCollections()
         ])
         setAllSpeakers(speakersData)
         setAllHymns(hymnsData)
         setLeaders(leadersData)
+        setCollections(collectionsData)
       } catch (error) {
         console.error("Failed to fetch data", error)
       } finally {
@@ -211,15 +215,22 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         .sort((a, b) => a.name.localeCompare(b.name))
     } else if (sheetType === "hymns") {
       return availableHymns
-        .filter(
-          (h) =>
+        .filter((h) => {
+          const matchesSearch =
             h.title.toLowerCase().includes(sheetSearchTerm.toLowerCase()) ||
-            h.number.toString().includes(sheetSearchTerm),
-        )
+            h.number.toString().includes(sheetSearchTerm) ||
+            (h.topic && h.topic.toLowerCase().includes(sheetSearchTerm.toLowerCase()))
+
+          const matchesCollection =
+            selectedCollectionId === null ||
+            h.collection_id === selectedCollectionId
+
+          return matchesSearch && matchesCollection
+        })
         .sort((a, b) => a.number - b.number)
     }
     return []
-  }, [sheetType, availableSpeakers, availableHymns, sheetSearchTerm])
+  }, [sheetType, availableSpeakers, availableHymns, sheetSearchTerm, selectedCollectionId])
 
   const handleAssign = async (item: AssignedSpeaker | AssignedHymn) => {
     if (!selectedDate) {
@@ -487,7 +498,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-300">Discursantes:</h2>
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-300">Discursantes:</h2>
             {existingAgenda && (
               <button
                 onClick={() => {
@@ -523,14 +534,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 />
               ))
             ) : (
-              selectedDate && <p className="text-sm text-gray-500">No hay discursantes asignados.</p>
+              selectedDate && <p className="text-lg text-gray-500">No hay discursantes asignados.</p>
             )}
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-300">Himnos:</h2>
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-300">Himnos:</h2>
             {existingAgenda && (
               <button
                 onClick={() => {
@@ -566,7 +577,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 />
               ))
             ) : (
-              selectedDate && <p className="text-sm text-gray-500">No hay himnos asignados.</p>
+              selectedDate && <p className="text-lg text-gray-500">No hay himnos asignados.</p>
             )}
           </div>
         </div>
@@ -575,7 +586,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           {onCancel && (
             <button
               onClick={onCancel}
-              className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-sm font-medium"
+              className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg font-medium"
             >
               <span>Cancelar</span>
             </button>
@@ -619,7 +630,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 setLoading(false)
               }
             }}
-            className="flex-1 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-sm font-medium"
+            className="flex-1 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg font-medium"
           >
             <PlusIcon className="w-5 h-5" />
             <span>{existingAgenda ? "Guardar" : "Añadir"}</span>
@@ -658,13 +669,40 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
                     type="text"
-                    placeholder={sheetType === "speakers" ? "Buscar por nombre" : "Buscar por nombre o número"}
+                    placeholder={sheetType === "speakers" ? "Buscar por nombre" : "Buscar por nombre, número o tema"}
                     className="w-full pl-10 pr-4 py-2 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     value={sheetSearchTerm}
                     onChange={(e) => setSheetSearchTerm(e.target.value)}
                   />
                 </div>
               </div>
+              {sheetType === "hymns" && (
+                <div className="flex gap-2 overflow-x-auto pb-2 px-4">
+                  <button
+                    onClick={() => setSelectedCollectionId(null)}
+                    className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
+                      selectedCollectionId === null
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+                    }`}
+                  >
+                    Todas
+                  </button>
+                  {collections.map((collection) => (
+                    <button
+                      key={collection.id}
+                      onClick={() => setSelectedCollectionId(collection.id)}
+                      className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
+                        selectedCollectionId === collection.id
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+                      }`}
+                    >
+                      {collection.collection}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="overflow-y-auto p-4 pt-0 space-y-2 flex-1">
                 <div className="pt-4 pb-10">
