@@ -2,11 +2,12 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { type Hymn, type HymnOrder, type AssignedHymn, HYMN_ORDERS } from "../types"
+import { type Hymn, type HymnOrder, type AssignedHymn, HYMN_ORDERS, type HymnCollection } from "../types"
 import { apiService } from "../services/apiService"
 import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaHymnItem } from "./agenda-items"
+import { ConfirmModal } from "./confirm-modal"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import { usePreferences } from "../lib/preferences-context"
@@ -22,6 +23,10 @@ export const HymnsScreen: React.FC = () => {
   const [showUnassignedHymns, setShowUnassignedHymns] = useState(false)
   const [draggedHymnId, setDraggedHymnId] = useState<number | null>(null)
   const [expandedHymnId, setExpandedHymnId] = useState<number | null>(null)
+  const [showMarkAvailableModal, setShowMarkAvailableModal] = useState(false)
+  const [hymnToMarkAvailable, setHymnToMarkAvailable] = useState<AssignedHymn | null>(null)
+  const [collections, setCollections] = useState<HymnCollection[]>([])
+  const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -49,6 +54,18 @@ export const HymnsScreen: React.FC = () => {
     fetchHymns()
   }, [])
 
+  useEffect(() => {
+    const fetchCollections = async () => {
+      try {
+        const data = await apiService.collection.getCollections()
+        setCollections(data)
+      } catch (error) {
+        console.error("Failed to fetch collections", error)
+      }
+    }
+    fetchCollections()
+  }, [])
+
   const handleSelectHymn = useCallback((id: number) => {
     setSelectedHymnId((prevId) => (prevId === id ? null : id))
   }, [])
@@ -73,10 +90,10 @@ export const HymnsScreen: React.FC = () => {
 
       // Remove the hymn from the agenda
       await apiService.hymn.updateHymn(id, { assignedDate: null, order: null })
-      
+
       // Update local state
-      setHymns((currentHymns) => 
-        currentHymns.map((h) => 
+      setHymns((currentHymns) =>
+        currentHymns.map((h) =>
           h.id === id ? { ...h, assignedDate: null, order: null } : h
         )
       )
@@ -84,6 +101,38 @@ export const HymnsScreen: React.FC = () => {
       console.error("Failed to delete hymn assignment:", error)
     }
   }, [hymns])
+
+  const handleMarkAvailableClick = (hymn: AssignedHymn) => {
+    setHymnToMarkAvailable(hymn)
+    setShowMarkAvailableModal(true)
+  }
+
+  const handleMarkAvailableConfirm = async () => {
+    if (!hymnToMarkAvailable) return
+
+    try {
+      // Usar updateHymn con assignedDate: null para eliminar la asignación
+      await apiService.hymn.updateHymn(hymnToMarkAvailable.id, {
+        assignedDate: null,
+        order: null
+      })
+
+      // Recargar hymns desde la API para asegurar sincronización
+      const data = await apiService.hymn.getHymns()
+      setHymns(data)
+
+      setShowMarkAvailableModal(false)
+      setHymnToMarkAvailable(null)
+    } catch (error) {
+      console.error("Failed to mark hymn as available:", error)
+      alert("Error al marcar el himno como disponible")
+    }
+  }
+
+  const handleMarkAvailableCancel = () => {
+    setShowMarkAvailableModal(false)
+    setHymnToMarkAvailable(null)
+  }
 
   const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
@@ -98,12 +147,20 @@ export const HymnsScreen: React.FC = () => {
 
   const filteredAvailableHymns = useMemo(() => {
     return unassigned
-      .filter(
-        (hymn) =>
-          hymn.title.toLowerCase().includes(searchTerm.toLowerCase()) || hymn.number.toString().includes(searchTerm),
-      )
+      .filter((hymn) => {
+        const matchesSearch =
+          hymn.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          hymn.number.toString().includes(searchTerm) ||
+          (hymn.topic && hymn.topic.toLowerCase().includes(searchTerm.toLowerCase()))
+
+        const matchesCollection =
+          selectedCollectionId === null ||
+          hymn.collection_id === selectedCollectionId
+
+        return matchesSearch && matchesCollection
+      })
       .sort((a, b) => a.number - b.number)
-  }, [unassigned, searchTerm])
+  }, [unassigned, searchTerm, selectedCollectionId])
 
   const groupedUsedHymns = useMemo(() => {
     const grouped = used.reduce(
@@ -264,12 +321,37 @@ export const HymnsScreen: React.FC = () => {
                       <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                       <input
                         type="text"
-                        placeholder="Buscar por nombre o número"
+                        placeholder="Buscar por nombre, número o tema"
                         className="w-full pl-10 pr-4 py-2 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
                     </div>
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-2 px-4">
+                    <button
+                      onClick={() => setSelectedCollectionId(null)}
+                      className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
+                        selectedCollectionId === null
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+                      }`}
+                    >
+                      Todas
+                    </button>
+                    {collections.map((collection) => (
+                      <button
+                        key={collection.id}
+                        onClick={() => setSelectedCollectionId(collection.id)}
+                        className={`px-3 py-1 rounded-full text-sm whitespace-nowrap ${
+                          selectedCollectionId === collection.id
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+                        }`}
+                      >
+                        {collection.collection}
+                      </button>
+                    ))}
                   </div>
                   <div className="overflow-y-auto p-4 pt-0 space-y-2 flex-1">
                     <div className="pt-4 pb-24">
@@ -311,7 +393,11 @@ export const HymnsScreen: React.FC = () => {
                 </h2>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
                   {sortHymnsByOrder(hymnsInDate as AssignedHymn[]).map((hymn) => (
-                    <div key={hymn.id} className="p-3">
+                    <div
+                      key={hymn.id}
+                      className="p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      onClick={() => handleMarkAvailableClick(hymn as AssignedHymn)}
+                    >
                       <HymnItemContent hymn={hymn as AssignedHymn} fontSizeClass={getFontSizeClass()} />
                     </div>
                   ))}
@@ -339,6 +425,15 @@ export const HymnsScreen: React.FC = () => {
           </button>
         )}
       </div>
+      <ConfirmModal
+        isOpen={showMarkAvailableModal}
+        title="Marcar como disponible"
+        message={`¿Deseas marcar el himno "${hymnToMarkAvailable?.title}" como disponible?`}
+        onConfirm={handleMarkAvailableConfirm}
+        onCancel={handleMarkAvailableCancel}
+        confirmText="Marcar disponible"
+        cancelText="Cancelar"
+      />
     </div>
   )
 }
@@ -351,7 +446,7 @@ const HymnItemContent: React.FC<{ hymn: AssignedHymn; showIcon?: boolean; fontSi
       </div>
     )}
     <div className="flex-grow">
-      <p className="font-bold text-gray-800 dark:text-white">
+      <p className={`font-bold text-gray-800 dark:text-white ${fontSizeClass}`}>
         {hymn.number} - {hymn.title}
       </p>
       {hymn.order && <p className={`text-sm text-gray-500 dark:text-gray-400 ${fontSizeClass}`}>{hymn.order}</p>}
@@ -414,7 +509,7 @@ const EditableHymnItem: React.FC<EditableHymnItemProps> = ({ hymn, onUpdate, isS
   return (
     <div className="p-3">
       <div onClick={onSelect} className="cursor-pointer">
-        <HymnItemContent hymn={hymn} showIcon={false} />
+        <HymnItemContent hymn={hymn} showIcon={false} fontSizeClass={getFontSizeClass()} />
       </div>
       {isSelected && (
         <div className="mt-3 grid grid-cols-2 gap-2">
