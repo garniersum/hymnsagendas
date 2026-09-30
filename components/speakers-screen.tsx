@@ -7,6 +7,7 @@ import { apiService } from "../services/apiService"
 import { SearchIcon, PlusIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaSpeakerItem } from "./agenda-items"
+import { ConfirmModal } from "./confirm-modal"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import { usePreferences } from "../lib/preferences-context"
@@ -22,6 +23,8 @@ export const SpeakersScreen: React.FC = () => {
   const [showUnassignedSpeakers, setShowUnassignedSpeakers] = useState(false)
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [draggedSpeakerId, setDraggedSpeakerId] = useState<number | null>(null)
+  const [showMarkAvailableModal, setShowMarkAvailableModal] = useState(false)
+  const [speakerToMarkAvailable, setSpeakerToMarkAvailable] = useState<AssignedSpeaker | null>(null)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -73,10 +76,10 @@ export const SpeakersScreen: React.FC = () => {
 
       // Remove the speaker from the agenda
       await apiService.speaker.updateSpeaker(id, { assignedDate: null, order: null })
-      
+
       // Update local state
-      setSpeakers((currentSpeakers) => 
-        currentSpeakers.map((s) => 
+      setSpeakers((currentSpeakers) =>
+        currentSpeakers.map((s) =>
           s.id === id ? { ...s, assignedDate: null, order: null } : s
         )
       )
@@ -84,6 +87,40 @@ export const SpeakersScreen: React.FC = () => {
       console.error("Failed to delete speaker assignment:", error)
     }
   }, [speakers])
+
+  const handleMarkAvailableClick = (speaker: AssignedSpeaker) => {
+    setSpeakerToMarkAvailable(speaker)
+    setShowMarkAvailableModal(true)
+  }
+
+  const handleMarkAvailableConfirm = async () => {
+    if (!speakerToMarkAvailable) return
+
+    try {
+      // Usar updateSpeaker con assignedDate: null para eliminar la asignación
+      await apiService.speaker.updateSpeaker(speakerToMarkAvailable.id, {
+        assignedDate: null,
+        order: null,
+        topic: null,
+        link: null
+      })
+
+      // Recargar speakers desde la API para asegurar sincronización
+      const data = await apiService.speaker.getSpeakers()
+      setSpeakers(data)
+
+      setShowMarkAvailableModal(false)
+      setSpeakerToMarkAvailable(null)
+    } catch (error) {
+      console.error("Failed to mark speaker as available:", error)
+      alert("Error al marcar el discursante como disponible")
+    }
+  }
+
+  const handleMarkAvailableCancel = () => {
+    setShowMarkAvailableModal(false)
+    setSpeakerToMarkAvailable(null)
+  }
 
   const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
@@ -304,7 +341,11 @@ export const SpeakersScreen: React.FC = () => {
                 </h2>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
                   {sortSpeakersByOrder(speakersInDate as AssignedSpeaker[]).map((speaker) => (
-                    <div key={speaker.id} className="p-3">
+                    <div
+                      key={speaker.id}
+                      className="p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      onClick={() => handleMarkAvailableClick(speaker as AssignedSpeaker)}
+                    >
                       <SpeakerItemContent speaker={speaker as AssignedSpeaker} fontSizeClass={getFontSizeClass()} />
                     </div>
                   ))}
@@ -332,6 +373,15 @@ export const SpeakersScreen: React.FC = () => {
           </button>
         )}
       </div>
+      <ConfirmModal
+        isOpen={showMarkAvailableModal}
+        title="Marcar como disponible"
+        message={`¿Deseas marcar a ${speakerToMarkAvailable?.name} como disponible?`}
+        onConfirm={handleMarkAvailableConfirm}
+        onCancel={handleMarkAvailableCancel}
+        confirmText="Marcar disponible"
+        cancelText="Cancelar"
+      />
     </div>
   )
 }
@@ -349,7 +399,7 @@ const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolea
       </div>
     )}
     <div className="flex-grow">
-      <p className="font-bold text-gray-800 dark:text-white">{speaker.name}</p>
+      <p className={`font-bold text-gray-800 dark:text-white ${fontSizeClass}`}>{speaker.name}</p>
       {showTopic && speaker.topic && <p className={`text-sm text-gray-500 dark:text-gray-400 ${fontSizeClass}`}>{speaker.topic}</p>}
     </div>
   </div>
@@ -438,6 +488,7 @@ const EditableSpeakerItem: React.FC<EditableSpeakerItemProps> = ({ speaker, onUp
           speaker={speaker}
           showIcon={false}
           showTopic={!isSelected && speaker.assignedDate !== null && speaker.topic !== null}
+          fontSizeClass={getFontSizeClass()}
         />
       </div>
       {isSelected && (
