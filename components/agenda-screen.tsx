@@ -586,7 +586,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           {onCancel && (
             <button
               onClick={onCancel}
-              className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg font-medium"
+              className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg"
             >
               <span className={getFontSizeClass()}>Cancelar</span>
             </button>
@@ -630,7 +630,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 setLoading(false)
               }
             }}
-            className="flex-1 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg font-medium"
+            className="flex-1 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg"
           >
             <PlusIcon className="w-5 h-5" />
             <span className={getFontSizeClass()}>{existingAgenda ? "Guardar" : "Añadir"}</span>
@@ -859,10 +859,7 @@ export const AgendaScreen: React.FC<{ onEditingChange?: (isEditing: boolean) => 
     try {
       setLoading(true)
       const result = await fetch('/api/auto-generate-agenda', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${process.env.NEXT_PUBLIC_CRON_SECRET}`
-        }
+        method: 'GET'
       })
       const data = await result.json()
       alert(data.message)
