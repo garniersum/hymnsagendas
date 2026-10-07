@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase'
 import { agendaService } from './agendaService'
 import { hymnService } from './hymnService'
 import { speakerService } from './speakerService'
+import { collectionService } from './collectionService'
 import { HymnOrder, SpeakerOrder } from '../types'
 
 const checkSupabaseConfig = () => {
@@ -10,13 +11,43 @@ const checkSupabaseConfig = () => {
   }
 }
 
-// Obtener el próximo domingo
-const getNextSunday = (): string => {
-  const today = new Date()
-  const dayOfWeek = today.getDay()
+// Verificar si una fecha está en temporada navideña (15 nov - 31 dic)
+const isChristmasSeason = (date: Date): boolean => {
+  const month = date.getMonth() // 0-11 (enero-diciembre)
+  const day = date.getDate()
+  
+  // Noviembre 15 en adelante o todo diciembre
+  if (month === 10 && day >= 15) return true // Noviembre
+  if (month === 11) return true // Diciembre
+  
+  return false
+}
+
+// Obtener el próximo domingo desde la última agenda creada
+const getNextSundayFromLastAgenda = async (): Promise<string> => {
+  // Obtener todas las agendas ordenadas por fecha descendente
+  const allAgendas = await agendaService.getAgendas()
+  
+  if (allAgendas.length === 0) {
+    // Si no hay agendas, usar el próximo domingo desde hoy
+    const today = new Date()
+    const dayOfWeek = today.getDay()
+    const daysUntilSunday = (7 - dayOfWeek) % 7 || 7
+    const nextSunday = new Date(today)
+    nextSunday.setDate(today.getDate() + daysUntilSunday)
+    return nextSunday.toISOString().split('T')[0]
+  }
+  
+  // Encontrar la agenda más reciente
+  const lastAgenda = allAgendas[allAgendas.length - 1]
+  const lastDate = new Date(lastAgenda.date + 'T00:00:00')
+  
+  // Calcular el siguiente domingo desde esa fecha
+  const dayOfWeek = lastDate.getDay()
   const daysUntilSunday = (7 - dayOfWeek) % 7 || 7
-  const nextSunday = new Date(today)
-  nextSunday.setDate(today.getDate() + daysUntilSunday)
+  const nextSunday = new Date(lastDate)
+  nextSunday.setDate(lastDate.getDate() + daysUntilSunday)
+  
   return nextSunday.toISOString().split('T')[0]
 }
 
@@ -38,7 +69,8 @@ export const autoAgendaService = {
     try {
       checkSupabaseConfig()
       
-      const nextSunday = getNextSunday()
+      const nextSunday = await getNextSundayFromLastAgenda()
+      const nextSundayDate = new Date(nextSunday + 'T00:00:00')
       
       // Verificar si ya existe agenda para ese domingo
       const existingAgenda = await agendaService.getAgendaByDate(nextSunday)
@@ -52,25 +84,66 @@ export const autoAgendaService = {
       // Obtener discursantes disponibles
       const availableSpeakers = await speakerService.getAvailableSpeakers()
       
+      // Obtener todas las colecciones para encontrar el ID de "himnos"
+      const collections = await collectionService.getCollections()
+      const himnosCollection = collections.find(c => c.collection.toLowerCase() === 'himnos')
+      const himnosCollectionId = himnosCollection?.id
+      
+      // Verificar si es temporada navideña
+      const isChristmas = isChristmasSeason(nextSundayDate)
+      
       // Filtrar himnos por criterios
-      const sacramentalHymns = availableHymns.filter(h => 
+      const sacramentalHymns = availableHymns.filter(h =>
         h.topic?.toLowerCase() === 'santa cena'
       )
-      
-      const hogarHymns = availableHymns.filter(h => 
+
+      const hogarHymns = availableHymns.filter(h =>
         h.collection?.toLowerCase().includes('hogar')
       )
-      
-      const otherHymns = availableHymns.filter(h => 
-        !h.topic?.toLowerCase().includes('santa cena') && 
-        !h.collection?.toLowerCase().includes('hogar')
+
+      // Himnos navideños (por tema)
+      const christmasHymns = availableHymns.filter(h =>
+        h.topic?.toLowerCase().includes('navideño') ||
+        h.topic?.toLowerCase().includes('navidad') ||
+        h.topic?.toLowerCase().includes('christmas')
       )
+
+      // Excluir himnos navideños cuando no es temporada
+      const nonChristmasHymns = availableHymns.filter(h =>
+        !h.topic?.toLowerCase().includes('navideño') &&
+        !h.topic?.toLowerCase().includes('navidad') &&
+        !h.topic?.toLowerCase().includes('christmas')
+      )
+
+      // Seleccionar primer himno y himno final según la temporada
+      let firstHymn: any
+      let lastHymn: any
+
+      if (isChristmas && christmasHymns.length > 0) {
+        // Temporada navideña: usar himnos navideños de cualquier colección
+        const shuffledChristmas = [...christmasHymns].sort(() => Math.random() - 0.5)
+        firstHymn = shuffledChristmas[0]
+        lastHymn = shuffledChristmas.length > 1 ? shuffledChristmas[1] : selectRandomHymn(nonChristmasHymns.filter(h => h.id !== firstHymn?.id))
+      } else {
+        // No es temporada navideña: usar solo de la colección "himnos" (excluyendo navideños)
+        if (himnosCollectionId) {
+          const himnosCollectionHymns = nonChristmasHymns.filter(h => h.collection_id === himnosCollectionId)
+          const shuffledHimnos = [...himnosCollectionHymns].sort(() => Math.random() - 0.5)
+          firstHymn = shuffledHimnos[0]
+          lastHymn = shuffledHimnos.length > 1 ? shuffledHimnos[1] : selectRandomHymn(nonChristmasHymns.filter(h => h.id !== firstHymn?.id))
+        } else {
+          // Fallback si no se encuentra la colección "himnos" (excluyendo navideños)
+          const otherHymns = nonChristmasHymns.filter(h =>
+            !h.topic?.toLowerCase().includes('santa cena') &&
+            !h.collection?.toLowerCase().includes('hogar')
+          )
+          firstHymn = selectRandomHymn(otherHymns)
+          lastHymn = selectRandomHymn(otherHymns.filter(h => h.id !== firstHymn?.id))
+        }
+      }
       
-      // Seleccionar himnos
-      const firstHymn = selectRandomHymn(otherHymns)
       const sacramentalHymn = selectRandomHymn(sacramentalHymns)
       const hogarHymn = selectRandomHymn(hogarHymns)
-      const lastHymn = selectRandomHymn(otherHymns.filter(h => h.id !== firstHymn?.id))
       
       // Seleccionar 3 discursantes aleatorios
       const selectedSpeakers = selectRandomSpeakers(availableSpeakers, 3)
