@@ -97,7 +97,14 @@ export const autoAgendaService = {
         h.topic?.toLowerCase() === 'santa cena'
       )
 
-      const hogarHymns = availableHymns.filter(h =>
+      // Excluir himnos navideños cuando no es temporada
+      const nonChristmasHymns = availableHymns.filter(h =>
+        !h.topic?.toLowerCase().includes('navideño') &&
+        !h.topic?.toLowerCase().includes('navidad') &&
+        !h.topic?.toLowerCase().includes('christmas')
+      )
+      
+      const hogarHymns = nonChristmasHymns.filter(h =>
         h.collection?.toLowerCase().includes('hogar')
       )
 
@@ -108,12 +115,6 @@ export const autoAgendaService = {
         h.topic?.toLowerCase().includes('christmas')
       )
 
-      // Excluir himnos navideños cuando no es temporada
-      const nonChristmasHymns = availableHymns.filter(h =>
-        !h.topic?.toLowerCase().includes('navideño') &&
-        !h.topic?.toLowerCase().includes('navidad') &&
-        !h.topic?.toLowerCase().includes('christmas')
-      )
 
       // Seleccionar primer himno y himno final según la temporada
       let firstHymn: any
@@ -143,7 +144,13 @@ export const autoAgendaService = {
       }
       
       const sacramentalHymn = selectRandomHymn(sacramentalHymns)
-      const hogarHymn = selectRandomHymn(hogarHymns)
+      
+      let hogarHymn: any
+      if (isChristmas && christmasHymns.length > 0) {      
+        hogarHymn = selectRandomHymn(christmasHymns)
+      } else {
+        hogarHymn = selectRandomHymn(hogarHymns)
+      }
       
       // Seleccionar 3 discursantes aleatorios
       const selectedSpeakers = selectRandomSpeakers(availableSpeakers, 3)
