@@ -223,14 +223,14 @@ export const apiService = {
       if (!isSupabaseConfigured()) {
         throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
       }
-      
+
       console.log('updateSpeaker called with:', { id, updates })
-      
+
       // Obtener el discursante actual con todas sus asignaciones para verificar su estado actual
       const currentSpeakers = await speakerService.getSpeakersWithAllAssignments()
       const speaker = currentSpeakers.find(s => s.id === id)
       if (!speaker) throw new Error('Speaker not found')
-      
+
       // Si hay assignedDate, necesitamos manejar la asignación a agenda
       if (updates.assignedDate !== undefined) {
         if (updates.assignedDate === null) {
@@ -282,7 +282,7 @@ export const apiService = {
 
       // Actualizar datos del discursante si hay otros campos
       const { assignedDate, order, topic, link, ...speakerUpdates } = updates
-      
+
       // Manejar topic y link si están en updates
       if (topic !== undefined || link !== undefined) {
         // Usar la assignedDate de updates si existe, sino usar la actual del speaker
@@ -292,7 +292,7 @@ export const apiService = {
           await speakerService.updateSpeakerInAgenda(id, agenda.id, { topic, link })
         }
       }
-      
+
       // Manejar order si está en updates y hay assignedDate
       if (order !== undefined) {
         const dateToUse = updates.assignedDate !== undefined ? updates.assignedDate : speaker.assignedDate
@@ -301,7 +301,7 @@ export const apiService = {
           await speakerService.updateSpeakerOrder(id, agenda.id, order || null)
         }
       }
-      
+
       if (Object.keys(speakerUpdates).length > 0) {
         return speakerService.updateSpeaker(id, speakerUpdates) as Promise<SpeakerWithAssignment>
       }
@@ -310,10 +310,10 @@ export const apiService = {
       const speakers = await speakerService.getSpeakers()
       const updatedSpeaker = speakers.find(s => s.id === id)
       if (!updatedSpeaker) throw new Error('Speaker not found')
-      
+
       // Determinar la fecha final para buscar la asignación
       const finalDate = updates.assignedDate !== undefined ? updates.assignedDate : speaker.assignedDate
-      
+
       // Si hay una assignedDate, obtener el discursante con su asignación
       if (finalDate) {
         const assignedSpeakers = await speakerService.getSpeakersWithAssignments(finalDate)
@@ -322,7 +322,7 @@ export const apiService = {
           return assignedSpeaker as SpeakerWithAssignment
         }
       }
-      
+
       // Si no hay asignación o no se encontró, retornar el discursante básico con los updates aplicados
       return {
         ...updatedSpeaker,
@@ -331,6 +331,20 @@ export const apiService = {
         topic: updates.topic !== undefined ? updates.topic : speaker.topic,
         link: updates.link !== undefined ? updates.link : speaker.link
       } as SpeakerWithAssignment
+    },
+
+    createSpeaker: async (speaker: Omit<Speaker, 'id' | 'created_at' | 'updated_at'>): Promise<Speaker> => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+      }
+      return speakerService.createSpeaker(speaker)
+    },
+
+    deleteSpeaker: async (id: number): Promise<void> => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+      }
+      return speakerService.deleteSpeaker(id)
     }
   },
 

@@ -4,7 +4,7 @@ import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { type Speaker, type Sexo, type SpeakerOrder, type AssignedSpeaker, SPEAKER_ORDERS } from "../types"
 import { apiService } from "../services/apiService"
-import { SearchIcon, PlusIcon } from "./icons"
+import { SearchIcon, PlusIcon, NewRecordIcon, AssignIcon, TrashIcon, CheckIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaSpeakerItem } from "./agenda-items"
 import { ConfirmModal } from "./confirm-modal"
@@ -19,12 +19,20 @@ export const SpeakersScreen: React.FC = () => {
   const [speakers, setSpeakers] = useState<AssignedSpeaker[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
+  const [searchTermUsed, setSearchTermUsed] = useState("")
   const [selectedSpeakerId, setSelectedSpeakerId] = useState<number | null>(null)
   const [showUnassignedSpeakers, setShowUnassignedSpeakers] = useState(false)
   const [expandedSpeakerId, setExpandedSpeakerId] = useState<number | null>(null)
   const [draggedSpeakerId, setDraggedSpeakerId] = useState<number | null>(null)
   const [showMarkAvailableModal, setShowMarkAvailableModal] = useState(false)
   const [speakerToMarkAvailable, setSpeakerToMarkAvailable] = useState<AssignedSpeaker | null>(null)
+  const [showAddSpeakerPanel, setShowAddSpeakerPanel] = useState(false)
+  const [newSpeakerName, setNewSpeakerName] = useState("")
+  const [newSpeakerSexo, setNewSpeakerSexo] = useState<Sexo>("Hombre")
+  const [showDeleteSpeakerPanel, setShowDeleteSpeakerPanel] = useState(false)
+  const [speakerToDelete, setSpeakerToDelete] = useState<AssignedSpeaker | null>(null)
+  const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
+  const [speakerToDeleteConfirm, setSpeakerToDeleteConfirm] = useState<AssignedSpeaker | null>(null)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -122,6 +130,71 @@ export const SpeakersScreen: React.FC = () => {
     setSpeakerToMarkAvailable(null)
   }
 
+  const handleCreateSpeaker = async () => {
+    if (!newSpeakerName.trim()) {
+      alert("Por favor ingresa el nombre del discursante")
+      return
+    }
+
+    try {
+      await apiService.speaker.createSpeaker({
+        name: newSpeakerName.trim(),
+        sexo: newSpeakerSexo
+      })
+
+      // Recargar speakers desde la API
+      const data = await apiService.speaker.getSpeakers()
+      setSpeakers(data)
+
+      // Limpiar el formulario y cerrar el panel
+      setNewSpeakerName("")
+      setNewSpeakerSexo("Hombre")
+      setShowAddSpeakerPanel(false)
+    } catch (error) {
+      console.error("Failed to create speaker:", error)
+      alert("Error al crear el discursante")
+    }
+  }
+
+  const handleCancelAddSpeaker = () => {
+    setNewSpeakerName("")
+    setNewSpeakerSexo("Hombre")
+    setShowAddSpeakerPanel(false)
+  }
+
+  const handleDeleteSpeakerClick = () => {
+    setShowDeleteSpeakerPanel(true)
+  }
+
+  const handleDeleteSpeakerConfirm = async () => {
+    if (!speakerToDeleteConfirm) return
+
+    try {
+      await apiService.speaker.deleteSpeaker(speakerToDeleteConfirm.id)
+
+      // Recargar speakers desde la API
+      const data = await apiService.speaker.getSpeakers()
+      setSpeakers(data)
+
+      setShowDeleteConfirmModal(false)
+      setSpeakerToDeleteConfirm(null)
+      setShowDeleteSpeakerPanel(false)
+    } catch (error) {
+      console.error("Failed to delete speaker:", error)
+      alert("Error al eliminar el discursante")
+    }
+  }
+
+  const handleDeleteSpeakerCancel = () => {
+    setShowDeleteSpeakerPanel(false)
+    setSpeakerToDelete(null)
+  }
+
+  const handleDeleteConfirmCancel = () => {
+    setShowDeleteConfirmModal(false)
+    setSpeakerToDeleteConfirm(null)
+  }
+
   const { unassigned, scheduled, used } = useMemo(() => {
     const d = new Date()
     const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -140,7 +213,11 @@ export const SpeakersScreen: React.FC = () => {
   }, [unassigned, searchTerm])
 
   const groupedUsedSpeakers = useMemo(() => {
-    const grouped = used.reduce(
+    const filteredUsed = used.filter((speaker) => 
+      speaker.name.toLowerCase().includes(searchTermUsed.toLowerCase())
+    )
+    
+    const grouped = filteredUsed.reduce(
       (acc, speaker) => {
         const date = speaker.assignedDate!
         if (!acc[date]) {
@@ -153,7 +230,7 @@ export const SpeakersScreen: React.FC = () => {
     )
 
     return Object.entries(grouped).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime())
-  }, [used])
+  }, [used, searchTermUsed])
 
   const scheduledSpeakersGroups = useMemo(() => {
     const grouped = scheduled.reduce(
@@ -326,6 +403,20 @@ export const SpeakersScreen: React.FC = () => {
           </>
         ) : (
           <div className={`dark:bg-gray-800 overflow-y-auto p-4 space-y-6 ${getFontSizeClass()}`}>
+
+            <div className="mb-4">
+              <div className="relative">
+                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar por nombre"
+                  className="w-full pl-10 pr-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-white border-gray-300 dark:border-gray-700 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  value={searchTermUsed}
+                  onChange={(e) => setSearchTermUsed(e.target.value)}
+                />
+              </div>
+            </div>
+
             {groupedUsedSpeakers.map(([date, speakersInDate]) => (
               <div key={date}>
                 <h2 className={`text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2 ${getFontSizeClass()}`}>
@@ -355,22 +446,153 @@ export const SpeakersScreen: React.FC = () => {
           </div>
         )}
         {activeTab === "disponibles" && !showUnassignedSpeakers && (
-          <button
-            onClick={() => setShowUnassignedSpeakers(true)}
-            className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
-            aria-label="Mostrar discursantes sin asignar"
-          >
-            <PlusIcon className="w-6 h-6" />
-          </button>
+          <>
+            <button
+              onClick={() => setShowAddSpeakerPanel(true)}
+              className="absolute bottom-48 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+              aria-label="Agregar nuevo discursante"
+              title="Agregar nuevo discursante"
+            >
+              <PlusIcon className="w-6 h-6" />
+            </button>
+            <button
+              onClick={() => handleDeleteSpeakerClick()}
+              className="absolute bottom-32 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+              aria-label="Eliminar discursante"
+              title="Eliminar discursante"
+            >
+              <TrashIcon className="w-6 h-6" />
+            </button>
+            <button
+              onClick={() => setShowUnassignedSpeakers(true)}
+              className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+              aria-label="Mostrar discursantes sin asignar"
+              title="Asignar discursante"
+            >
+              <CheckIcon className="w-6 h-6" />
+            </button>
+          </>
         )}
         {activeTab === "disponibles" && showUnassignedSpeakers && (
           <button
             onClick={() => setShowUnassignedSpeakers(false)}
-            className="absolute bottom-16 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
+            className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-[60] text-sm font-medium"
             aria-label="Ocultar discursantes sin asignar"
           >
             Ocultar
           </button>
+        )}
+
+        {showAddSpeakerPanel && (
+          <>
+            <div className="absolute inset-0 bg-black/50 z-40" onClick={handleCancelAddSpeaker} />
+            <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+              <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+                <h3 className={`text-lg font-semibold text-gray-800 dark:text-white ${getFontSizeClass()}`}>
+                  Agregar nuevo discursante
+                </h3>
+              </div>
+              <div className="p-4 space-y-4">
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
+                    Nombre
+                  </label>
+                  <input
+                    type="text"
+                    value={newSpeakerName}
+                    onChange={(e) => setNewSpeakerName(e.target.value)}
+                    placeholder="Nombre del discursante"
+                    className={`w-full p-3 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:outline-none ${getFontSizeClass()}`}
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
+                    Sexo
+                  </label>
+                  <select
+                    value={newSpeakerSexo}
+                    onChange={(e) => setNewSpeakerSexo(e.target.value as Sexo)}
+                    className={`w-full p-3 border rounded-lg bg-gray-800 text-white border-gray-800 appearance-none focus:ring-2 focus:ring-green-500 focus:outline-none ${getFontSizeClass()}`}
+                  >
+                    <option value="Hombre">Hombre</option>
+                    <option value="Mujer">Mujer</option>
+                  </select>
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={handleCancelAddSpeaker}
+                    className="flex-1 px-4 py-3 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleCreateSpeaker}
+                    className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                  >
+                    Agregar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {showDeleteSpeakerPanel && (
+          <>
+            <div className="absolute inset-0 bg-black/50 z-40" onClick={handleDeleteSpeakerCancel} />
+            <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+              <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+                <h3 className={`text-lg font-semibold text-gray-800 dark:text-white ${getFontSizeClass()}`}>
+                  Eliminar discursante
+                </h3>
+              </div>
+              <div className="p-4">
+                <p className={`text-sm text-gray-600 dark:text-gray-400 mb-4 ${getFontSizeClass()}`}>
+                  Selecciona el discursante que deseas eliminar de la base de datos:
+                </p>
+                <div className="overflow-y-auto max-h-[400px] space-y-2">
+                  {speakers.length > 0 ? (
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
+                      {speakers.map((speaker) => (
+                        <div
+                          key={speaker.id}
+                          className="p-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          <SpeakerItemContent
+                            speaker={speaker}
+                            showIcon={false}
+                            showTopic={false}
+                            fontSizeClass={getFontSizeClass()}
+                          />
+                          <button
+                            onClick={() => {
+                              setSpeakerToDeleteConfirm(speaker)
+                              setShowDeleteConfirmModal(true)
+                            }}
+                            className="ml-3 p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                            aria-label={`Eliminar ${speaker.name}`}
+                          >
+                            <TrashIcon className="w-5 h-5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-gray-500">No hay discursantes disponibles.</p>
+                  )}
+                </div>
+                <div className="mt-4">
+                  <button
+                    onClick={handleDeleteSpeakerCancel}
+                    className="w-full px-4 py-3 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
         )}
       </div>
       <ConfirmModal
@@ -380,6 +602,15 @@ export const SpeakersScreen: React.FC = () => {
         onConfirm={handleMarkAvailableConfirm}
         onCancel={handleMarkAvailableCancel}
         confirmText="Marcar disponible"
+        cancelText="Cancelar"
+      />
+      <ConfirmModal
+        isOpen={showDeleteConfirmModal}
+        title="Eliminar discursante"
+        message={`¿Estás seguro de que deseas eliminar a ${speakerToDeleteConfirm?.name} de la base de datos? Esta acción no se puede deshacer.`}
+        onConfirm={handleDeleteSpeakerConfirm}
+        onCancel={handleDeleteConfirmCancel}
+        confirmText="Eliminar"
         cancelText="Cancelar"
       />
     </div>
