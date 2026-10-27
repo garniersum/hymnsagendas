@@ -10,7 +10,7 @@ import { Hymn, HymnWithRelations, Speaker, HymnOrder, SpeakerOrder, AssignedHymn
 import { supabase } from '../lib/supabase'
 
 // Interface compatible con mockData para himnos
-export interface HymnWithAssignment extends Hymn {
+export interface HymnWithAssignment extends HymnWithRelations {
   assignedDate: string | null
   order: HymnOrder | null
 }
