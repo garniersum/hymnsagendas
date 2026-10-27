@@ -273,6 +273,40 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     }
   }
 
+  const handleDeleteSpeakerAssignment = async (id: number) => {
+    try {
+      await apiService.speaker.updateSpeaker(id, { 
+        assignedDate: null, 
+        order: null, 
+        topic: null, 
+        link: null 
+      })
+      setAssignedSpeakers((prev) => prev.filter((s) => s.id !== id))
+      setAllSpeakers((prev) => prev.map((s) => 
+        s.id === id ? { ...s, assignedDate: null, order: null, topic: null, link: null } : s
+      ))
+    } catch (error) {
+      console.error("Failed to delete speaker assignment", error)
+      alert("Error al eliminar la asignación del discursante")
+    }
+  }  
+
+  const handleDeleteHymnAssignment = async (id: number) => {
+    try {
+      await apiService.hymn.updateHymn(id, { 
+        assignedDate: null, 
+        order: null 
+      })
+      setAssignedHymns((prev) => prev.filter((h) => h.id !== id))
+      setAllHymns((prev) => prev.map((h) => 
+        h.id === id ? { ...h, assignedDate: null, order: null } : h
+      ))
+    } catch (error) {
+      console.error("Failed to delete hymn assignment", error)
+      alert("Error al eliminar la asignación del himno")
+    }
+  }
+
   const handleDragStart = (e: React.DragEvent, id: number) => {
     setDraggedSpeakerId(id)
     e.dataTransfer.effectAllowed = "move"
@@ -529,6 +563,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   onDrop={(e) => handleDrop(e, speaker.id)}
                   isDragging={draggedSpeakerId === speaker.id}
                   onUpdate={handleUpdateSpeaker}
+                  onDelete={handleDeleteSpeakerAssignment}
                   isExpanded={expandedSpeakerId === speaker.id}
                   onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
                 />
@@ -572,6 +607,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   onDrop={(e) => handleHymnDrop(e, hymn.id)}
                   isDragging={draggedHymnId === hymn.id}
                   onUpdate={handleUpdateHymn}
+                  onDelete={handleDeleteHymnAssignment}
                   isExpanded={expandedHymnId === hymn.id}
                   onToggleExpand={() => setExpandedHymnId((prev) => (prev === hymn.id ? null : hymn.id))}
                 />

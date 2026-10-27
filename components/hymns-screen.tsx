@@ -4,7 +4,7 @@ import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { type Hymn, type HymnOrder, type AssignedHymn, HYMN_ORDERS, type HymnCollection } from "../types"
 import { apiService } from "../services/apiService"
-import { SearchIcon, MusicNoteIcon, PlusIcon } from "./icons"
+import { SearchIcon, MusicNoteIcon, PlusIcon, TrashIcon, CheckIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaHymnItem } from "./agenda-items"
 import { ConfirmModal } from "./confirm-modal"
@@ -28,6 +28,14 @@ export const HymnsScreen: React.FC = () => {
   const [hymnToMarkAvailable, setHymnToMarkAvailable] = useState<AssignedHymn | null>(null)
   const [collections, setCollections] = useState<HymnCollection[]>([])
   const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
+  const [showAddHymnPanel, setShowAddHymnPanel] = useState(false)
+  const [newHymnNumber, setNewHymnNumber] = useState("")
+  const [newHymnTitle, setNewHymnTitle] = useState("")
+  const [newHymnCollectionId, setNewHymnCollectionId] = useState<number | null>(null)
+  const [showDeleteHymnPanel, setShowDeleteHymnPanel] = useState(false)
+  const [hymnToDelete, setHymnToDelete] = useState<AssignedHymn | null>(null)
+  const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
+  const [hymnToDeleteConfirm, setHymnToDeleteConfirm] = useState<AssignedHymn | null>(null)
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -133,6 +141,72 @@ export const HymnsScreen: React.FC = () => {
   const handleMarkAvailableCancel = () => {
     setShowMarkAvailableModal(false)
     setHymnToMarkAvailable(null)
+  }
+
+  const handleCreateHymn = async () => {
+    if (!newHymnNumber.trim() || !newHymnTitle.trim()) {
+      alert("Por favor ingresa el número y título del himno")
+      return
+    }
+
+    try {
+      await apiService.hymn.createHymn({
+        number: Number.parseInt(newHymnNumber.trim()),
+        title: newHymnTitle.trim(),
+        collection_id: newHymnCollectionId,
+        topic_id: null
+      })
+
+      const data = await apiService.hymn.getHymns()
+      setHymns(data)
+
+      setNewHymnNumber("")
+      setNewHymnTitle("")
+      setNewHymnCollectionId(null)
+      setShowAddHymnPanel(false)
+    } catch (error) {
+      console.error("Failed to create hymn:", error)
+      alert("Error al crear el himno")
+    }
+  }
+
+  const handleCancelAddHymn = () => {
+    setNewHymnNumber("")
+    setNewHymnTitle("")
+    setNewHymnCollectionId(null)
+    setShowAddHymnPanel(false)
+  }
+
+  const handleDeleteHymnClick = () => {
+    setShowDeleteHymnPanel(true)
+  }
+
+  const handleDeleteHymnConfirm = async () => {
+    if (!hymnToDeleteConfirm) return
+
+    try {
+      await apiService.hymn.deleteHymn(hymnToDeleteConfirm.id)
+
+      const data = await apiService.hymn.getHymns()
+      setHymns(data)
+
+      setShowDeleteConfirmModal(false)
+      setHymnToDeleteConfirm(null)
+      setShowDeleteHymnPanel(false)
+    } catch (error) {
+      console.error("Failed to delete hymn:", error)
+      alert("Error al eliminar el himno")
+    }
+  }
+
+  const handleDeleteHymnCancel = () => {
+    setShowDeleteHymnPanel(false)
+    setHymnToDelete(null)
+  }
+
+  const handleDeleteConfirmCancel = () => {
+    setShowDeleteConfirmModal(false)
+    setHymnToDeleteConfirm(null)
   }
 
   const { unassigned, scheduled, used } = useMemo(() => {
@@ -431,22 +505,168 @@ export const HymnsScreen: React.FC = () => {
           </div>
         )}
         {activeTab === "disponibles" && !showUnassignedHymns && (
-          <button
-            onClick={() => setShowUnassignedHymns(true)}
-            className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
-            aria-label="Mostrar himnos sin asignar"
-          >
-            <PlusIcon className="w-6 h-6" />
-          </button>
+          <>
+            <button
+              onClick={() => setShowAddHymnPanel(true)}
+              className="absolute bottom-48 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+              aria-label="Agregar nuevo himno"
+              title="Agregar nuevo himno"
+            >
+              <PlusIcon className="w-6 h-6" />
+            </button>
+            <button
+              onClick={() => handleDeleteHymnClick()}
+              className="absolute bottom-32 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+              aria-label="Eliminar himno"
+              title="Eliminar himno"
+            >
+              <TrashIcon className="w-6 h-6" />
+            </button>
+            <button
+              onClick={() => setShowUnassignedHymns(true)}
+              className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+              aria-label="Mostrar himnos sin asignar"
+              title="Asignar himno"
+            >
+              <CheckIcon className="w-6 h-6" />
+            </button>
+          </>
         )}
         {activeTab === "disponibles" && showUnassignedHymns && (
           <button
             onClick={() => setShowUnassignedHymns(false)}
-            className="absolute bottom-16 right-6 bg-gray-700 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-800 active:scale-95 transition-transform z-[60] text-sm font-medium"
+            className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-[60] text-sm font-medium"
             aria-label="Ocultar himnos sin asignar"
           >
             Ocultar
           </button>
+        )}
+
+        {showAddHymnPanel && (
+          <>
+            <div className="absolute inset-0 bg-black/50 z-40" onClick={handleCancelAddHymn} />
+            <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+              <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+                <h3 className={`text-lg font-semibold text-gray-800 dark:text-white ${getFontSizeClass()}`}>
+                  Agregar nuevo himno
+                </h3>
+              </div>
+              <div className="p-4 space-y-4">
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
+                    Número
+                  </label>
+                  <input
+                    type="number"
+                    value={newHymnNumber}
+                    onChange={(e) => setNewHymnNumber(e.target.value)}
+                    placeholder="Número del himno"
+                    className={`w-full p-3 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:outline-none ${getFontSizeClass()}`}
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
+                    Título
+                  </label>
+                  <input
+                    type="text"
+                    value={newHymnTitle}
+                    onChange={(e) => setNewHymnTitle(e.target.value)}
+                    placeholder="Título del himno"
+                    className={`w-full p-3 border rounded-lg bg-gray-800 text-white border-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:outline-none ${getFontSizeClass()}`}
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
+                    Colección
+                  </label>
+                  <select
+                    value={newHymnCollectionId || ""}
+                    onChange={(e) => setNewHymnCollectionId(e.target.value ? Number.parseInt(e.target.value) : null)}
+                    className={`w-full p-3 border rounded-lg bg-gray-800 text-white border-gray-800 appearance-none focus:ring-2 focus:ring-green-500 focus:outline-none ${getFontSizeClass()}`}
+                  >
+                    <option value="">Seleccionar colección</option>
+                    {collections.map((collection) => (
+                      <option key={collection.id} value={collection.id}>
+                        {collection.collection}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={handleCancelAddHymn}
+                    className="flex-1 px-4 py-3 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleCreateHymn}
+                    className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                  >
+                    Agregar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {showDeleteHymnPanel && (
+          <>
+            <div className="absolute inset-0 bg-black/50 z-40" onClick={handleDeleteHymnCancel} />
+            <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+              <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+                <h3 className={`text-lg font-semibold text-gray-800 dark:text-white ${getFontSizeClass()}`}>
+                  Eliminar himno
+                </h3>
+              </div>
+              <div className="p-4">
+                <p className={`text-sm text-gray-600 dark:text-gray-400 mb-4 ${getFontSizeClass()}`}>
+                  Selecciona el himno que deseas eliminar de la base de datos:
+                </p>
+                <div className="overflow-y-auto max-h-[400px] space-y-2">
+                  {hymns.length > 0 ? (
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
+                      {hymns.map((hymn) => (
+                        <div
+                          key={hymn.id}
+                          className="p-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          <HymnItemContent
+                            hymn={hymn}
+                            showIcon={false}
+                            fontSizeClass={getFontSizeClass()}
+                          />
+                          <button
+                            onClick={() => {
+                              setHymnToDeleteConfirm(hymn)
+                              setShowDeleteConfirmModal(true)
+                            }}
+                            className="ml-3 p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                            aria-label={`Eliminar ${hymn.title}`}
+                          >
+                            <TrashIcon className="w-5 h-5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-gray-500">No hay himnos disponibles.</p>
+                  )}
+                </div>
+                <div className="mt-4">
+                  <button
+                    onClick={handleDeleteHymnCancel}
+                    className="w-full px-4 py-3 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
         )}
       </div>
       <ConfirmModal
@@ -456,6 +676,15 @@ export const HymnsScreen: React.FC = () => {
         onConfirm={handleMarkAvailableConfirm}
         onCancel={handleMarkAvailableCancel}
         confirmText="Marcar disponible"
+        cancelText="Cancelar"
+      />
+      <ConfirmModal
+        isOpen={showDeleteConfirmModal}
+        title="Eliminar himno"
+        message={`¿Estás seguro de que deseas eliminar el himno ${hymnToDeleteConfirm?.number} - ${hymnToDeleteConfirm?.title} de la base de datos? Esta acción no se puede deshacer.`}
+        onConfirm={handleDeleteHymnConfirm}
+        onCancel={handleDeleteConfirmCancel}
+        confirmText="Eliminar"
         cancelText="Cancelar"
       />
     </div>

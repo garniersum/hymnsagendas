@@ -6,7 +6,7 @@ import { speakerService } from './speakerService'
 import { agendaService } from './agendaService'
 import { leaderService } from './leaderService'
 import { collectionService } from './collectionService'
-import { Hymn, Speaker, HymnOrder, SpeakerOrder } from '../types'
+import { Hymn, Speaker, HymnOrder, SpeakerOrder, AssignedHymn } from '../types'
 import { supabase } from '../lib/supabase'
 
 // Interface compatible con mockData para himnos
@@ -173,6 +173,25 @@ export const apiService = {
         assignedDate: finalDate || null,
         order: updates.order !== undefined ? updates.order : hymn.order
       } as HymnWithAssignment
+    },
+
+    createHymn: async (hymn: Omit<Hymn, 'id' | 'created_at' | 'updated_at'>): Promise<AssignedHymn> => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+      }
+      const createdHymn = await hymnService.createHymn(hymn)
+      return {
+        ...createdHymn,
+        assignedDate: null,
+        order: null
+      } as AssignedHymn
+    },
+
+    deleteHymn: async (id: number): Promise<void> => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+      }
+      return hymnService.deleteHymn(id)
     }
   },
 
