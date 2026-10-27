@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { type Hymn, type HymnOrder, type AssignedHymn, HYMN_ORDERS, type HymnCollection } from "../types"
+import { type Hymn, type HymnOrder, type AssignedHymn, HYMN_ORDERS, type HymnCollection, type HymnTopic } from "../types"
 import { apiService } from "../services/apiService"
 import { SearchIcon, MusicNoteIcon, PlusIcon, TrashIcon, CheckIcon } from "./icons"
 import { TabButton } from "./common"
@@ -28,10 +28,12 @@ export const HymnsScreen: React.FC = () => {
   const [hymnToMarkAvailable, setHymnToMarkAvailable] = useState<AssignedHymn | null>(null)
   const [collections, setCollections] = useState<HymnCollection[]>([])
   const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
+  const [topics, setTopics] = useState<HymnTopic[]>([])
   const [showAddHymnPanel, setShowAddHymnPanel] = useState(false)
   const [newHymnNumber, setNewHymnNumber] = useState("")
   const [newHymnTitle, setNewHymnTitle] = useState("")
   const [newHymnCollectionId, setNewHymnCollectionId] = useState<number | null>(null)
+  const [newHymnTopicId, setNewHymnTopicId] = useState<number | null>(null)
   const [showDeleteHymnPanel, setShowDeleteHymnPanel] = useState(false)
   const [hymnToDelete, setHymnToDelete] = useState<AssignedHymn | null>(null)
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
@@ -73,6 +75,18 @@ export const HymnsScreen: React.FC = () => {
       }
     }
     fetchCollections()
+  }, [])
+
+  useEffect(() => {
+    const fetchTopics = async () => {
+      try {
+        const data = await apiService.topic.getTopics()
+        setTopics(data)
+      } catch (error) {
+        console.error("Failed to fetch topics", error)
+      }
+    }
+    fetchTopics()
   }, [])
 
   const handleSelectHymn = useCallback((id: number) => {
@@ -154,7 +168,7 @@ export const HymnsScreen: React.FC = () => {
         number: Number.parseInt(newHymnNumber.trim()),
         title: newHymnTitle.trim(),
         collection_id: newHymnCollectionId,
-        topic_id: null
+        topic_id: newHymnTopicId
       })
 
       const data = await apiService.hymn.getHymns()
@@ -163,6 +177,7 @@ export const HymnsScreen: React.FC = () => {
       setNewHymnNumber("")
       setNewHymnTitle("")
       setNewHymnCollectionId(null)
+      setNewHymnTopicId(null)
       setShowAddHymnPanel(false)
     } catch (error) {
       console.error("Failed to create hymn:", error)
@@ -174,6 +189,7 @@ export const HymnsScreen: React.FC = () => {
     setNewHymnNumber("")
     setNewHymnTitle("")
     setNewHymnCollectionId(null)
+    setNewHymnTopicId(null)
     setShowAddHymnPanel(false)
   }
 
@@ -590,6 +606,23 @@ export const HymnsScreen: React.FC = () => {
                     {collections.map((collection) => (
                       <option key={collection.id} value={collection.id}>
                         {collection.collection}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
+                    Tema (opcional)
+                  </label>
+                  <select
+                    value={newHymnTopicId || ""}
+                    onChange={(e) => setNewHymnTopicId(e.target.value ? Number.parseInt(e.target.value) : null)}
+                    className={`w-full p-3 border rounded-lg bg-gray-800 text-white border-gray-800 appearance-none focus:ring-2 focus:ring-green-500 focus:outline-none ${getFontSizeClass()}`}
+                  >
+                    <option value="">Seleccionar tema</option>
+                    {topics.map((topic) => (
+                      <option key={topic.id} value={topic.id}>
+                        {topic.topic}
                       </option>
                     ))}
                   </select>
