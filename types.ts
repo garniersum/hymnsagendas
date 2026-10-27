@@ -14,11 +14,14 @@ export interface Hymn {
   number: number;
   title: string;
   collection_id: number | null;
-  collection: string | null;
   topic_id: number | null;
-  topic: string | null;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface HymnWithRelations extends Hymn {
+  collection: string | null;
+  topic: string | null;
 }
 
 export const SPEAKER_ORDERS = [1, 2, 3, 4, 5, 6] as const;
@@ -34,7 +37,7 @@ export interface Speaker {
   updated_at?: string;
 }
 
-export interface AssignedHymn extends Hymn {
+export interface AssignedHymn extends HymnWithRelations {
   assignedDate: string | null;
   order: HymnOrder | null;
 }

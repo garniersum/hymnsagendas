@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { Hymn, AssignedHymn, HymnOrder } from '../types'
+import { Hymn, HymnWithRelations, AssignedHymn, HymnOrder } from '../types'
 
 // Helper function to check if Supabase is configured
 const checkSupabaseConfig = () => {
@@ -10,7 +10,7 @@ const checkSupabaseConfig = () => {
 
 export const hymnService = {
   // Obtener todos los himnos
-  getHymns: async (): Promise<Hymn[]> => {
+  getHymns: async (): Promise<HymnWithRelations[]> => {
     checkSupabaseConfig()
     const { data, error } = await supabase!
       .from('hymns')
@@ -133,7 +133,7 @@ const { data, error } = await supabase!
   },
 
   // Obtener himnos disponibles (sin asignación futura)
-  getAvailableHymns: async (): Promise<Hymn[]> => {
+  getAvailableHymns: async (): Promise<HymnWithRelations[]> => {
     checkSupabaseConfig()
     const today = new Date().toISOString().split('T')[0]
 

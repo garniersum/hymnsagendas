@@ -6,7 +6,7 @@ import { speakerService } from './speakerService'
 import { agendaService } from './agendaService'
 import { leaderService } from './leaderService'
 import { collectionService } from './collectionService'
-import { Hymn, Speaker, HymnOrder, SpeakerOrder, AssignedHymn } from '../types'
+import { Hymn, HymnWithRelations, Speaker, HymnOrder, SpeakerOrder, AssignedHymn } from '../types'
 import { supabase } from '../lib/supabase'
 
 // Interface compatible con mockData para himnos
@@ -182,6 +182,8 @@ export const apiService = {
       const createdHymn = await hymnService.createHymn(hymn)
       return {
         ...createdHymn,
+        collection: null,
+        topic: null,
         assignedDate: null,
         order: null
       } as AssignedHymn
