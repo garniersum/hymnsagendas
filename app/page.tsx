@@ -3,7 +3,7 @@
 import type React from "react"
 import { useState } from "react"
 import type { Page } from "../types"
-import { HomeScreen } from "../components/home-screen"
+import { ProfileSettings } from "../components/profile-settings"
 import { HymnsScreen } from "../components/hymns-screen"
 import { SpeakersScreen } from "../components/speakers-screen"
 import { AgendaScreen } from "../components/agenda-screen"
@@ -15,8 +15,8 @@ const App: React.FC = () => {
 
   const renderPage = () => {
     switch (page) {
-      case "perfil":
-        return <HomeScreen setPage={setPage} />
+      case "settings":
+        return <ProfileSettings setPage={setPage} />
       case "himnos":
         return <HymnsScreen />
       case "discursantes":
@@ -24,15 +24,15 @@ const App: React.FC = () => {
       case "agenda":
         return <AgendaScreen onEditingChange={setIsEditingAgenda} />
       default:
-        return <HomeScreen setPage={setPage} />
+        return <ProfileSettings setPage={setPage} />
     }
   }
 
   return (
     <div className="md:flex md:justify-center md:items-center md:min-h-screen md:bg-gray-200 bg-gray-50 h-screen w-full">
       <div className="w-full h-full md:max-w-sm md:h-[800px] md:max-h-[90vh] bg-gray-50 md:rounded-3xl md:shadow-2xl overflow-hidden relative flex flex-col">
-        <main className={`flex-grow overflow-hidden ${page === "perfil" ? "" : "pb-16"}`}>{renderPage()}</main>
-        {page !== "perfil" && !isEditingAgenda && <BottomNav activePage={page} setPage={setPage} />}
+        <main className={`flex-grow overflow-hidden ${page === "settings" ? "" : "pb-16"}`}>{renderPage()}</main>
+        {page !== "settings" && !isEditingAgenda && <BottomNav activePage={page} setPage={setPage} />}
       </div>
     </div>
   )

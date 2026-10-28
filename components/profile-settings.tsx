@@ -5,17 +5,17 @@ import type { Page } from "../types"
 import { UserGroupIcon } from "./icons"
 import { DisplayOptions } from "./display-options"
 
-interface HomeScreenProps {
+interface ProfileSettingsProps {
   setPage: (page: Page) => void
 }
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ setPage }) => (
+export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => (
   <div className="flex flex-col h-full overflow-y-auto p-4 bg-gray-50 dark:bg-gray-900">
     <div className="flex flex-col items-center space-y-6 mb-8">
       <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-24 h-24 flex items-center justify-center">
         <UserGroupIcon className="w-12 h-12 text-gray-600 dark:text-gray-300" />
       </div>
-      <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Perfil</h1>
+      <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Settings</h1>
     </div>
     
     <div className="space-y-6 pb-8">

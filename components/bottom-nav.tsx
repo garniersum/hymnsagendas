@@ -14,7 +14,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activePage, setPage }) => 
     { page: "agenda", label: "Agendas", icon: <CalendarIcon className="w-6 h-6" /> },
     { page: "himnos", label: "Himnos", icon: <MusicNoteIcon className="w-6 h-6" /> },
     { page: "discursantes", label: "Discursantes", icon: <UserGroupIcon className="w-6 h-6" /> },
-    { page: "perfil", label: "Perfil", icon: <UserIcon className="w-6 h-6" /> },
+    { page: "settings", label: "Settings", icon: <UserIcon className="w-6 h-6" /> },
     //{ page: "agenda", label: "Agenda", icon: <CalendarIcon className="w-6 h-6" /> },
   ]
 

@@ -1,4 +1,4 @@
-export type Page = 'perfil' | 'himnos' | 'discursantes' | 'agenda';
+export type Page = 'settings' | 'himnos' | 'discursantes' | 'agenda';
 
 export const HYMN_ORDERS = [
     'Primer himno',
