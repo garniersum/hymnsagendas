@@ -2,15 +2,20 @@
 
 import type React from "react"
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { appSettingsService } from "../services/appSettingsService"
 
 export type FontSize = "xs" | "sm" | "md" | "lg" | "xl"
 export type Theme = "light" | "dark"
+export type UnitType = "barrio" | "rama" | "estaca" | "distrito"
 
 interface PreferencesContextType {
   fontSize: FontSize
   setFontSize: (size: FontSize) => void
   theme: Theme
   setTheme: (theme: Theme) => void
+  unitType: UnitType
+  setUnitType: (type: UnitType) => void
+  loadingUnitType: boolean
 }
 
 const PreferencesContext = createContext<PreferencesContextType | undefined>(undefined)
@@ -18,13 +23,15 @@ const PreferencesContext = createContext<PreferencesContextType | undefined>(und
 export const PreferencesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [fontSize, setFontSizeState] = useState<FontSize>("md")
   const [theme, setThemeState] = useState<Theme>("light")
+  const [unitType, setUnitTypeState] = useState<UnitType>("barrio")
+  const [loadingUnitType, setLoadingUnitType] = useState(true)
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     setMounted(true)
     const savedFontSize = localStorage.getItem("fontSize") as FontSize
     const savedTheme = localStorage.getItem("theme") as Theme
-    
+
     if (savedFontSize) setFontSizeState(savedFontSize)
     if (savedTheme) {
       setThemeState(savedTheme)
@@ -32,6 +39,21 @@ export const PreferencesProvider: React.FC<{ children: ReactNode }> = ({ childre
         document.documentElement.classList.add("dark")
       }
     }
+
+    // Cargar unit_type desde Supabase
+    const loadUnitType = async () => {
+      try {
+        const settings = await appSettingsService.getSettings()
+        if (settings) {
+          setUnitTypeState(settings.default_unit_type)
+        }
+      } catch (error) {
+        console.error("Failed to load unit type from Supabase:", error)
+      } finally {
+        setLoadingUnitType(false)
+      }
+    }
+    loadUnitType()
   }, [])
 
   useEffect(() => {
@@ -59,8 +81,17 @@ export const PreferencesProvider: React.FC<{ children: ReactNode }> = ({ childre
     setThemeState(newTheme)
   }
 
+  const setUnitType = async (type: UnitType) => {
+    setUnitTypeState(type)
+    try {
+      await appSettingsService.updateUnitType(type)
+    } catch (error) {
+      console.error("Failed to update unit type in Supabase:", error)
+    }
+  }
+
   return (
-    <PreferencesContext.Provider value={{ fontSize, setFontSize, theme, setTheme }}>
+    <PreferencesContext.Provider value={{ fontSize, setFontSize, theme, setTheme, unitType, setUnitType, loadingUnitType }}>
       {children}
     </PreferencesContext.Provider>
   )
@@ -73,7 +104,10 @@ export const usePreferences = () => {
       fontSize: "md" as FontSize,
       setFontSize: () => {},
       theme: "light" as Theme,
-      setTheme: () => {}
+      setTheme: () => {},
+      unitType: "barrio" as UnitType,
+      setUnitType: () => {},
+      loadingUnitType: true
     }
   }
   return context

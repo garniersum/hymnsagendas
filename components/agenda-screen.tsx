@@ -10,27 +10,11 @@ import { usePreferences } from "../lib/preferences-context"
 import { ConfirmModal } from "./confirm-modal"
 
 const AGENDA_TYPES = ["Reunión sacramental", "Servicio bautismal", "Conferencia", "Noche de hogar"] as const
-const UNIT_OPTIONS = [
-  { value: "barrio", label: "Barrio" },
-  { value: "rama", label: "Rama" },
-  { value: "estaca", label: "Estaca" },
-  { value: "distrito", label: "Distrito" },
-] as const
-
-type UnitType = (typeof UNIT_OPTIONS)[number]["value"] | ""
 
 const pickAllowedValue = (value: string | null | undefined, options: readonly string[]) =>
   value && options.includes(value) ? value : ""
 
 const pickLeaderId = (leaderId: number | null | undefined) => leaderId || null
-
-const pickUnitType = (agenda?: Agenda): UnitType => {
-  if (agenda?.is_barrio) return "barrio"
-  if (agenda?.is_rama) return "rama"
-  if (agenda?.is_estaca) return "estaca"
-  if (agenda?.is_distrito) return "distrito"
-  return ""
-}
 
 const LabeledSelect: React.FC<{
   id: string
@@ -101,7 +85,7 @@ const LeaderSelect: React.FC<{
 )
 
 const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
-  const { fontSize } = usePreferences()
+  const { fontSize, unitType } = usePreferences()
   const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
   const [allSpeakers, setAllSpeakers] = useState<AssignedSpeaker[]>([])
   const [allHymns, setAllHymns] = useState<AssignedHymn[]>([])
@@ -118,7 +102,6 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   const [leaders, setLeaders] = useState<Leader[]>([])
   const [conductingId, setConductingId] = useState<number | null>(existingAgenda?.conducting_id || null)
   const [presidingId, setPresidingId] = useState<number | null>(existingAgenda?.presiding_id || null)
-  const [unitType, setUnitType] = useState<UnitType>(pickUnitType(existingAgenda))
   const [asuntosBarrio, setAsuntosBarrio] = useState(existingAgenda?.asuntos_barrio || false)
   const [asuntosEstaca, setAsuntosEstaca] = useState(existingAgenda?.asuntos_estaca || false)
   const [domingoTestimonios, setDomingoTestimonios] = useState(existingAgenda?.domingo_testimonios || false)
@@ -411,22 +394,6 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     </div>
   )
 
-  const RadioItem: React.FC<{ label: string; value: UnitType; checked: boolean }> = ({ label, value, checked }) => (
-    <div className="flex items-center">
-      <input
-        id={`agenda-unit-${value}`}
-        name="agenda-unit"
-        type="radio"
-        className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
-        checked={checked}
-        onChange={() => setUnitType(value)}
-      />
-      <label htmlFor={`agenda-unit-${value}`} className="ml-2 block text-md text-gray-700 dark:text-gray-300">
-        {label}
-      </label>
-    </div>
-  )
-
   const SpeakerItemContent: React.FC<{ speaker: AssignedSpeaker; showIcon?: boolean; showTopic?: boolean }> = ({
     speaker,
     showIcon = true,
@@ -493,17 +460,6 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           onChange={setMeetingType}
           fontSizeClass={getFontSizeClass()}
         />
-
-        <div className="grid grid-cols-2 gap-4">
-          {UNIT_OPTIONS.map((option) => (
-            <RadioItem
-              key={option.value}
-              label={option.label}
-              value={option.value}
-              checked={unitType === option.value}
-            />
-          ))}
-        </div>
 
         <div className="space-y-4">
           <LeaderSelect
@@ -641,10 +597,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   conducting_id: conductingId,
                   presiding_id: presidingId,
                   meeting_type: meetingType || null,
-                  is_barrio: unitType === "barrio",
-                  is_rama: unitType === "rama",
-                  is_estaca: unitType === "estaca",
-                  is_distrito: unitType === "distrito",
+                  unit_type: unitType,
                   asuntos_barrio: asuntosBarrio,
                   asuntos_estaca: asuntosEstaca,
                   domingo_testimonios: domingoTestimonios

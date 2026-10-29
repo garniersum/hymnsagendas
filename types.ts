@@ -72,16 +72,20 @@ export interface HymnTopic {
   updated_at?: string;
 }
 
+export interface AppSettings {
+  id: number;
+  default_unit_type: 'barrio' | 'rama' | 'estaca' | 'distrito';
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Agenda {
   id: number;
   date: string;
   conducting_id: number | null;
   presiding_id: number | null;
   meeting_type: string | null;
-  is_barrio: boolean;
-  is_rama: boolean;
-  is_estaca: boolean;
-  is_distrito: boolean;
+  unit_type: 'barrio' | 'rama' | 'estaca' | 'distrito' | null;
   asuntos_barrio: boolean;
   asuntos_estaca: boolean;
   domingo_testimonios: boolean;

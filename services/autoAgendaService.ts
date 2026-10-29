@@ -3,6 +3,7 @@ import { agendaService } from './agendaService'
 import { hymnService } from './hymnService'
 import { speakerService } from './speakerService'
 import { collectionService } from './collectionService'
+import { appSettingsService } from './appSettingsService'
 import { HymnOrder, SpeakerOrder } from '../types'
 
 const checkSupabaseConfig = () => {
@@ -154,17 +155,17 @@ export const autoAgendaService = {
       
       // Seleccionar 3 discursantes aleatorios
       const selectedSpeakers = selectRandomSpeakers(availableSpeakers, 3)
-      
+
+      // Obtener configuración de la aplicación para el unit_type
+      const settings = await appSettingsService.getSettings()
+
       // Crear la agenda
       const agenda = await agendaService.createAgenda({
         date: nextSunday,
         conducting_id: null,
         presiding_id: null,
         meeting_type: null,
-        is_barrio: false,
-        is_rama: false,
-        is_estaca: false,
-        is_distrito: false,
+        unit_type: settings?.default_unit_type || 'barrio',
         asuntos_barrio: false,
         asuntos_estaca: false,
         domingo_testimonios: false

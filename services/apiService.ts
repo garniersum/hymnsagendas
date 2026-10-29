@@ -7,6 +7,7 @@ import { agendaService } from './agendaService'
 import { leaderService } from './leaderService'
 import { collectionService } from './collectionService'
 import { topicService } from './topicService'
+import { appSettingsService } from './appSettingsService'
 import { Hymn, HymnWithRelations, Speaker, HymnOrder, SpeakerOrder, AssignedHymn } from '../types'
 import { supabase } from '../lib/supabase'
 
@@ -102,15 +103,13 @@ export const apiService = {
           // Crear agenda si no existe
           if (!agenda) {
             console.log('Creating new agenda for date:', updates.assignedDate)
+            const settings = await appSettingsService.getSettings()
             agenda = await agendaService.createAgenda({
               date: updates.assignedDate,
               conducting_id: null,
               presiding_id: null,
               meeting_type: null,
-              is_barrio: false,
-              is_rama: false,
-              is_estaca: false,
-              is_distrito: false,
+              unit_type: settings?.default_unit_type || 'barrio',
               asuntos_barrio: false,
               asuntos_estaca: false,
               domingo_testimonios: false
@@ -270,15 +269,13 @@ export const apiService = {
           // Crear agenda si no existe
           if (!agenda) {
             console.log('Creating new agenda for date:', updates.assignedDate)
+            const settings = await appSettingsService.getSettings()
             agenda = await agendaService.createAgenda({
               date: updates.assignedDate,
               conducting_id: null,
               presiding_id: null,
               meeting_type: null,
-              is_barrio: false,
-              is_rama: false,
-              is_estaca: false,
-              is_distrito: false,
+              unit_type: settings?.default_unit_type || 'barrio',
               asuntos_barrio: false,
               asuntos_estaca: false,
               domingo_testimonios: false
