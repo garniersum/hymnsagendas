@@ -1,8 +1,8 @@
 name: Keep Alive - Morning
 on:
   schedule:
-    # Ejecutar a las 8:00 AM UTC (ajusta según tu zona horaria)
-    - cron: '0 8 * * *'
+    # Ejecutar a las 8:00 AM Guatemala (UTC-6) = 14:00 UTC
+    - cron: '0 14 * * *'
   workflow_dispatch: # Permite ejecución manual
 
 jobs:

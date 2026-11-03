@@ -1,8 +1,8 @@
 name: Keep Alive - Noon
 on:
   schedule:
-    # Ejecutar a las 12:00 PM UTC (ajusta según tu zona horaria)
-    - cron: '0 12 * * *'
+    # Ejecutar a las 12:00 PM Guatemala (UTC-6) = 18:00 UTC
+    - cron: '0 18 * * *'
   workflow_dispatch:
 
 jobs:
