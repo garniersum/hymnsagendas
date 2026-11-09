@@ -6,6 +6,7 @@ import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, t
 import { apiService } from "../services/apiService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon, TrashIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
+import { InvitationLetterPrint, useInvitationPrint } from "./invitation-letter"
 import { usePreferences } from "../lib/preferences-context"
 import { ConfirmModal } from "./confirm-modal"
 
@@ -86,6 +87,7 @@ const LeaderSelect: React.FC<{
 
 const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
   const { fontSize, unitType } = usePreferences()
+  const { invitation, printInvitation, clearInvitation } = useInvitationPrint()
   const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
   const [allSpeakers, setAllSpeakers] = useState<AssignedSpeaker[]>([])
   const [allHymns, setAllHymns] = useState<AssignedHymn[]>([])
@@ -538,6 +540,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                     onUpdate={handleUpdateSpeaker}
                     onSaveTopicOnBlur={handleSaveSpeakerTopic}
                     onDelete={handleDeleteSpeakerAssignment}
+                    onPrintInvitation={printInvitation}
                     isExpanded={expandedSpeakerId === speaker.id}
                     onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
                   />
@@ -742,6 +745,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </>
         )}
       </div>
+      <InvitationLetterPrint invitation={invitation} onPrintComplete={clearInvitation} />
     </div>
   )
 }

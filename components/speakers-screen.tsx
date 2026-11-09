@@ -4,10 +4,10 @@ import type React from "react"
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { type Speaker, type Sexo, type SpeakerOrder, type AssignedSpeaker, SPEAKER_ORDERS } from "../types"
 import { apiService } from "../services/apiService"
-import { appSettingsService } from "../services/appSettingsService"
 import { SearchIcon, PlusIcon, NewRecordIcon, AssignIcon, TrashIcon, CheckIcon } from "./icons"
 import { TabButton } from "./common"
 import { AgendaSpeakerItem } from "./agenda-items"
+import { InvitationLetterPrint, useInvitationPrint } from "./invitation-letter"
 import { ConfirmModal } from "./confirm-modal"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
@@ -34,11 +34,7 @@ export const SpeakersScreen: React.FC = () => {
   const [speakerToDelete, setSpeakerToDelete] = useState<AssignedSpeaker | null>(null)
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
   const [speakerToDeleteConfirm, setSpeakerToDeleteConfirm] = useState<AssignedSpeaker | null>(null)
-  const [printInvitation, setPrintInvitation] = useState<{
-    speaker: AssignedSpeaker
-    barrioName: string
-    stakeName: string
-  } | null>(null)
+  const { invitation, printInvitation, clearInvitation } = useInvitationPrint()
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -64,70 +60,6 @@ export const SpeakersScreen: React.FC = () => {
       }
     }
     fetchSpeakers()
-  }, [])
-
-  useEffect(() => {
-    if (!printInvitation) return
-
-    const handleAfterPrint = () => setPrintInvitation(null)
-    let cancelled = false
-    window.addEventListener("afterprint", handleAfterPrint)
-    const printAfterFontsLoad = async () => {
-      try {
-        const fontSpecs = [
-          { selector: ".invitation-print-unit", size: "24pt" },
-          { selector: ".invitation-print-location", size: "18pt" },
-          { selector: ".invitation-print-greeting", size: "19pt" },
-          { selector: ".invitation-print-name", size: "38pt" },
-          { selector: ".invitation-print-comfortaa", size: "15pt" },
-        ]
-        const loadedFaces = await Promise.all(
-          fontSpecs.map(({ selector, size }) => {
-            const element = document.querySelector<HTMLElement>(selector)
-            if (!element) throw new Error(`Invitation font element not found: ${selector}`)
-            const { fontFamily } = window.getComputedStyle(element)
-            return document.fonts.load(`${size} ${fontFamily}`, element.textContent ?? "")
-          }),
-        )
-
-        await document.fonts.ready
-        if (loadedFaces.some((faces) => faces.length === 0)) {
-          throw new Error("One or more invitation fonts could not be loaded.")
-        }
-        if (!cancelled) window.print()
-      } catch (error) {
-        console.error("Failed to load invitation fonts:", error)
-        if (!cancelled) {
-          alert("No se pudieron cargar las tipografías de la carta. Verifica tu conexión y vuelve a intentar.")
-          setPrintInvitation(null)
-        }
-      }
-    }
-
-    void printAfterFontsLoad()
-
-    return () => {
-      cancelled = true
-      window.removeEventListener("afterprint", handleAfterPrint)
-    }
-  }, [printInvitation])
-
-  const handlePrintInvitation = useCallback(async (speaker: AssignedSpeaker) => {
-    try {
-      const settings = await appSettingsService.getSettings()
-      const barrioName = settings?.barrio_name?.trim()
-      const stakeName = settings?.stake_name?.trim()
-
-      if (!barrioName || !stakeName) {
-        alert("Completa el nombre del barrio y de la estaca en Ajustes antes de imprimir la carta.")
-        return
-      }
-
-      setPrintInvitation({ speaker, barrioName, stakeName })
-    } catch (error) {
-      console.error("Failed to load unit settings for invitation letter:", error)
-      alert("No se pudo cargar la información de la unidad para imprimir la carta.")
-    }
   }, [])
 
   const handleSelectSpeaker = useCallback((id: number) => {
@@ -437,7 +369,7 @@ export const SpeakersScreen: React.FC = () => {
                         onUpdate={handleUpdateSpeaker}
                         onSaveTextField={handleSaveAssignedSpeakerText}
                         onDelete={handleDeleteSpeaker}
-                        onPrintInvitation={handlePrintInvitation}
+                        onPrintInvitation={printInvitation}
                         isExpanded={expandedSpeakerId === speaker.id}
                         onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
                         draggable
@@ -685,54 +617,7 @@ export const SpeakersScreen: React.FC = () => {
           </>
         )}
       </div>
-      {printInvitation && (
-        <article className="invitation-print-root" aria-label="Carta de invitación">
-          <header className="invitation-print-header">
-            <div className="invitation-print-unit">
-              <p>Barrio {printInvitation.barrioName}</p>
-              <p>Estaca {printInvitation.stakeName}</p>
-            </div>
-            <p className="invitation-print-location">
-              Guatemala, {new Date().toLocaleDateString("es-GT")}
-            </p>
-          </header>
-          <div className="invitation-print-rule" />
-          <main className="invitation-print-body">
-            <p className="invitation-print-greeting invitation-print-comfortaa">
-              Estimad{printInvitation.speaker.sexo === "Mujer" ? "a hermana" : "o hermano"}:
-            </p>
-            <p className="invitation-print-name">{printInvitation.speaker.name}</p>
-            <p className="invitation-print-comfortaa">
-              Es un placer para nosotros saludarle y extenderle una cordial invitación para que comparta un discurso con los demás santos el próximo:
-            </p>
-            <p className="invitation-print-assigned-date invitation-print-comfortaa">
-              {printInvitation.speaker.assignedDate
-                ? new Date(`${printInvitation.speaker.assignedDate}T00:00:00`).toLocaleDateString("es-GT", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })
-                : ""}
-            </p>
-            <p className="invitation-print-comfortaa">
-              Le sugerimos que pida la guía e inspiración del Espíritu Santo para preparar esta importante asignación. Recomendamos que utilice principalmente las sagradas escrituras y las palabras de los profetas y apóstoles de estos últimos días.
-            </p>
-            <p className="invitation-print-topic-label invitation-print-comfortaa">El tema de su discurso es:</p>
-            <p className="invitation-print-topic invitation-print-comfortaa">
-              {printInvitation.speaker.topic || "Tema por definir"}
-            </p>
-            <p className="invitation-print-comfortaa">
-              El tiempo asignado para su discurso es de 8 a 10 minutos. Agradeceríamos mucho su participación y que se presente con 15 minutos de anticipación a la reunión. Rogamos que el Padre Celestial le ayude a declarar Sus palabras ese día.
-            </p>
-            <p className="invitation-print-closing invitation-print-comfortaa">
-              Atentamente,
-              <br />
-              <span className="invitation-print-bishopric">El Obispado</span>
-            </p>
-          </main>
-        </article>
-      )}
+      <InvitationLetterPrint invitation={invitation} onPrintComplete={clearInvitation} />
       <ConfirmModal
         isOpen={showMarkAvailableModal}
         title="Marcar como disponible"
