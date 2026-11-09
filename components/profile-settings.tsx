@@ -17,7 +17,7 @@ type UnitNameSaveStatus = "saving" | "saved" | "error"
 type UnitNameSaveMessage = { field: UnitNameField; status: UnitNameSaveStatus } | null
 
 export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => {
-  const { unitType, setUnitType, loadingUnitType } = usePreferences()
+  const { fontSize, unitType, setUnitType, loadingUnitType } = usePreferences()
   const [barrioName, setBarrioName] = useState("")
   const [stakeName, setStakeName] = useState("")
   const [loadingUnitNames, setLoadingUnitNames] = useState(true)
@@ -79,6 +79,17 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
     { value: "distrito" as const, label: "Distrito" },
   ]
 
+  const getFontSizeClass = () => {
+    switch (fontSize) {
+      case "xs": return "content-font-xs"
+      case "sm": return "content-font-sm"
+      case "md": return "content-font-md"
+      case "lg": return "content-font-lg"
+      case "xl": return "content-font-xl"
+      default: return "content-font-md"
+    }
+  }
+
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 bg-gray-50 dark:bg-gray-900">
       <div className="flex flex-col items-center space-y-6 mb-8">
@@ -92,14 +103,14 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
         <DisplayOptions />
 
         <section className="w-full rounded-2xl bg-white p-6 shadow-lg dark:bg-gray-800">
-          <h2 className="mb-2 text-2xl font-normal text-gray-800 dark:text-white">Datos de la unidad</h2>
+          <h2 className="text-2xl font-normal text-gray-800 dark:text-white mb-6">Datos de la unidad</h2>
 
           <div className="space-y-4">
             <label
               htmlFor="settings-barrio-name"
               className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
             >
-              <span className="block text-sm font-semibold text-gray-900 dark:text-white">Nombre del barrio</span>
+              <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${getFontSizeClass()}`}>Nombre del barrio</span>
               <input
                 id="settings-barrio-name"
                 type="text"
@@ -111,7 +122,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
                 onBlur={(event) => void handleSaveUnitName("barrio_name", event.target.value)}
                 disabled={loadingUnitNames || (unitNameSaveMessage?.field === "barrio_name" && unitNameSaveMessage.status === "saving") || Boolean(unitNamesLoadError)}
                 autoComplete="organization"
-                className="mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white"
+                className={`mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white ${getFontSizeClass()}`}
               />
             </label>
 
@@ -119,7 +130,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
               htmlFor="settings-stake-name"
               className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
             >
-              <span className="block text-sm font-semibold text-gray-900 dark:text-white">Nombre de la estaca</span>
+              <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${getFontSizeClass()}`}>Nombre de la estaca</span>
               <input
                 id="settings-stake-name"
                 type="text"
@@ -131,17 +142,17 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
                 onBlur={(event) => void handleSaveUnitName("stake_name", event.target.value)}
                 disabled={loadingUnitNames || (unitNameSaveMessage?.field === "stake_name" && unitNameSaveMessage.status === "saving") || Boolean(unitNamesLoadError)}
                 autoComplete="organization"
-                className="mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white"
+                className={`mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white ${getFontSizeClass()}`}
               />
             </label>
 
             {loadingUnitNames && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Cargando nombres...</p>
+              <p className={`text-sm text-gray-500 dark:text-gray-400 ${getFontSizeClass()}`}>Cargando nombres...</p>
             )}
             {unitNamesLoadError && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">{unitNamesLoadError}</p>
+              <p role="alert" className={`text-sm text-red-600 dark:text-red-400 ${getFontSizeClass()}`}>{unitNamesLoadError}</p>
             )}
-            <div aria-live="polite" className="min-h-5 text-sm text-gray-500 dark:text-gray-400">
+            <div aria-live="polite" className={`min-h-5 text-sm text-gray-500 dark:text-gray-400 ${getFontSizeClass()}`}>
               {unitNameSaveMessage?.status === "saving" && (
                 <p>Guardando {unitNameSaveMessage.field === "barrio_name" ? "nombre del barrio" : "nombre de la estaca"}...</p>
               )}
@@ -158,18 +169,16 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
         </section>
 
         <div className="w-full">
-          <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">
-            Tipo de unidad
-          </label>
+          <h2 className="text-2xl font-normal text-gray-800 dark:text-white mb-6">Tipo de unidad</h2>
           {loadingUnitType ? (
-            <p className="text-sm text-gray-500">Cargando...</p>
+            <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>Cargando...</p>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               {UNIT_OPTIONS.map((option) => (
                 <button
                   key={option.value}
                   onClick={() => setUnitType(option.value)}
-                  className={`p-3 rounded-xl border-2 transition-all ${
+                  className={`p-3 rounded-xl border-2 transition-all ${getFontSizeClass()} ${
                     unitType === option.value
                       ? "border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
                       : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300"

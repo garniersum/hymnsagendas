@@ -335,6 +335,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
     currentList.forEach((s, index) => {
       const newOrder = (index + 1) as SpeakerOrder
+      currentList[index] = { ...s, order: newOrder }
       if (s.order !== newOrder) {
         const globalIndex = newAllSpeakers.findIndex((as) => as.id === s.id)
         if (globalIndex !== -1) {
@@ -345,6 +346,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     })
 
     setAllSpeakers(newAllSpeakers)
+    setAssignedSpeakers(currentList)
     setDraggedSpeakerId(null)
 
     try {
@@ -378,10 +380,12 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           newAllHymns[globalIndex] = { ...newAllHymns[globalIndex], order: newOrder }
           updates.push(apiService.hymn.updateHymn(h.id, { order: newOrder }))
         }
+        currentList[index] = { ...h, order: newOrder }
       }
     })
 
     setAllHymns(newAllHymns)
+    setAssignedHymns(currentList)
     setDraggedHymnId(null)
     try {
       await Promise.all(updates)
@@ -498,50 +502,52 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           <CheckboxItem label="Domingo de testimonios" checked={domingoTestimonios} onChange={setDomingoTestimonios} />
         </div>
 
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Discursantes:</h2>
-            {existingAgenda && (
-              <button
-                onClick={() => {
-                  if (!selectedDate) {
-                    alert("Selecciona una fecha primero")
-                    return
-                  }
-                  setSheetType("speakers")
-                }}
-                className="text-blue-600 hover:bg-blue-50 p-1 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-                aria-label="Añadir discursante"
-              >
-                <PlusIcon className="w-6 h-6" />
-              </button>
-            )}
+        {!domingoTestimonios && (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Discursantes:</h2>
+              {existingAgenda && (
+                <button
+                  onClick={() => {
+                    if (!selectedDate) {
+                      alert("Selecciona una fecha primero")
+                      return
+                    }
+                    setSheetType("speakers")
+                  }}
+                  className="text-blue-600 hover:bg-blue-50 p-1 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  aria-label="Añadir discursante"
+                >
+                  <PlusIcon className="w-6 h-6" />
+                </button>
+              )}
+            </div>
+            <div className="space-y-2">
+              {loading ? (
+                <p className="text-sm text-gray-500">Buscando...</p>
+              ) : sortedAssignedSpeakers.length > 0 ? (
+                sortedAssignedSpeakers.map((speaker) => (
+                  <AgendaSpeakerItem
+                    key={speaker.id}
+                    speaker={speaker}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, speaker.id)}
+                    onDragOver={handleDragOver}
+                    onDrop={(e) => handleDrop(e, speaker.id)}
+                    isDragging={draggedSpeakerId === speaker.id}
+                    onUpdate={handleUpdateSpeaker}
+                    onSaveTopicOnBlur={handleSaveSpeakerTopic}
+                    onDelete={handleDeleteSpeakerAssignment}
+                    isExpanded={expandedSpeakerId === speaker.id}
+                    onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
+                  />
+                ))
+              ) : (
+                selectedDate && <p className={`text-lg text-gray-500 ${getFontSizeClass()}`}>No hay discursantes asignados.</p>
+              )}
+            </div>
           </div>
-          <div className="space-y-2">
-            {loading ? (
-              <p className="text-sm text-gray-500">Buscando...</p>
-            ) : sortedAssignedSpeakers.length > 0 ? (
-              sortedAssignedSpeakers.map((speaker) => (
-                <AgendaSpeakerItem
-                  key={speaker.id}
-                  speaker={speaker}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, speaker.id)}
-                  onDragOver={handleDragOver}
-                  onDrop={(e) => handleDrop(e, speaker.id)}
-                  isDragging={draggedSpeakerId === speaker.id}
-                  onUpdate={handleUpdateSpeaker}
-                  onSaveTopicOnBlur={handleSaveSpeakerTopic}
-                  onDelete={handleDeleteSpeakerAssignment}
-                  isExpanded={expandedSpeakerId === speaker.id}
-                  onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
-                />
-              ))
-            ) : (
-              selectedDate && <p className={`text-lg text-gray-500 ${getFontSizeClass()}`}>No hay discursantes asignados.</p>
-            )}
-          </div>
-        </div>
+        )}
 
         <div>
           <div className="flex items-center justify-between mb-2">
