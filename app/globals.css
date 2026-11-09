@@ -268,3 +268,142 @@
   -ms-overflow-style: none;  /* IE y Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+.invitation-print-root {
+  display: none;
+}
+
+.invitation-print-unit,
+.invitation-print-bishopric {
+  font-family: var(--font-courgette), cursive;
+}
+
+.invitation-print-location,
+.invitation-print-comfortaa {
+  font-family: var(--font-comfortaa), sans-serif;
+}
+
+.invitation-print-name {
+  font-family: var(--font-comfortaa), sans-serif;
+}
+
+@page {
+  size: letter;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .invitation-print-root,
+  .invitation-print-root * {
+    visibility: visible !important;
+  }
+
+  .invitation-print-root {
+    display: block !important;
+    position: fixed;
+    inset: 0 auto auto 0;
+    box-sizing: border-box;
+    width: 8.5in;
+    min-height: 11in;
+    padding: 0.55in 0.7in;
+    color: #171717 !important;
+    background: #fff !important;
+    font-family: var(--font-comfortaa), sans-serif;
+    font-size: 15pt;
+    line-height: 1.55;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .invitation-print-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 1.1in;
+    font-size: 18pt;
+    line-height: 1.35;
+  }
+
+  .invitation-print-unit {
+    font-size: 24pt;
+    line-height: 1.35;
+  }
+
+  .invitation-print-location {
+    text-align: right;
+    font-size: 18pt;
+  }
+
+  .invitation-print-rule {
+    border-top: 3px double #171717;
+    margin-bottom: 0.75in;
+  }
+
+  .invitation-print-body > p {
+    margin: 0 0 0.22in;
+    font-family: var(--font-comfortaa), sans-serif;
+    font-size: 15pt;
+    line-height: 1.15;
+  }
+
+  .invitation-print-comfortaa {
+    font-size: 15pt;
+  }
+
+  .invitation-print-greeting {
+    margin-bottom: 0.08in !important;
+    font-size: 19pt !important;
+  }
+
+  .invitation-print-name {
+    margin: 0 0 0.18in !important;
+    font-weight: 700;
+    font-size: 20pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .invitation-print-assigned-date,
+  .invitation-print-topic {
+    text-align: center;
+  }
+
+  .invitation-print-assigned-date {
+    margin: 0 0 0.45in !important;
+    font-weight: 700;
+    text-transform: lowercase;
+    font-size: 18pt !important;
+  }
+
+  .invitation-print-topic-label {
+    margin: 0.15in 0 0.05in !important;
+    font-size: 17pt !important;
+  }
+
+  .invitation-print-topic {
+    margin: 0 0 0.3in !important;
+    font-weight: 700;
+    font-size: 18pt !important;
+  }
+
+  .invitation-print-closing {
+    margin-top: 0.5in !important;
+  }
+
+  .invitation-print-bishopric {
+    font-size: 24pt;
+    line-height: 1.35;
+  }
+}

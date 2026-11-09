@@ -17,6 +17,7 @@ import { MusicNoteIcon, ChevronDownIcon, TrashIcon } from "./icons"
 import { usePreferences } from "../lib/preferences-context"
 import { useDebounce } from "../lib/utils"
 import { ConfirmModal } from "./confirm-modal"
+import { Printer } from "lucide-react"
 
 type TextFieldSaveStatus = "idle" | "saving"
 
@@ -31,6 +32,7 @@ interface AgendaSpeakerItemProps {
   onSaveTextField?: (id: number, field: "topic" | "link", value: string | null) => Promise<void>
   onSaveTopicOnBlur?: (id: number, topic: string | null) => Promise<void>
   onDelete?: (id: number) => void
+  onPrintInvitation?: (speaker: AssignedSpeaker) => void
   isExpanded: boolean
   onToggleExpand: () => void
 }
@@ -46,6 +48,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   onSaveTextField,
   onSaveTopicOnBlur,
   onDelete,
+  onPrintInvitation,
   isExpanded,
   onToggleExpand,
 }) => {
@@ -231,14 +234,29 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
                 ))}
               </select>
             </div>
-            {onDelete && (
-              <button
-                onClick={handleDeleteClick}
-                className="w-full mt-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors flex items-center justify-center gap-2"
-              >
-                <TrashIcon className="w-4 h-4" />
-                <span className="text-sm font-medium">Eliminar asignación</span>
-              </button>
+            {(onDelete || onPrintInvitation) && (
+              <div className={`mt-2 grid gap-2 ${onDelete && onPrintInvitation ? "grid-cols-2" : "grid-cols-1"}`}>
+                {onPrintInvitation && (
+                  <button
+                    onClick={() => onPrintInvitation({ ...speaker, topic: localTopic.trim() || null, sexo: localSexo })}
+                    className="px-3 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors flex items-center justify-center gap-2"
+                    aria-label={`Imprimir carta de invitación para ${speaker.name}`}
+                    title="Imprimir carta de invitación"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span className="text-sm font-medium">Imprimir carta</span>
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    onClick={handleDeleteClick}
+                    className="px-3 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <TrashIcon className="w-4 h-4" />
+                    <span className="text-sm font-medium">Eliminar asignación</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}
