@@ -73,6 +73,24 @@ export const SpeakersScreen: React.FC = () => {
     }
   }, [])
 
+  const handleSaveAssignedSpeakerText = useCallback(async (
+    id: number,
+    field: "topic" | "link",
+    value: string | null,
+  ) => {
+    try {
+      const updatedSpeaker = await apiService.speaker.updateSpeaker(id, { [field]: value })
+      setSpeakers((currentSpeakers) =>
+        currentSpeakers.map((speaker) =>
+          speaker.id === id ? { ...speaker, [field]: updatedSpeaker[field] } : speaker
+        )
+      )
+    } catch (error) {
+      console.error(`Failed to update assigned speaker ${field}:`, error)
+      throw error
+    }
+  }, [])
+
   const handleDeleteSpeaker = useCallback(async (id: number) => {
     try {
       const speaker = speakers.find(s => s.id === id)
@@ -347,6 +365,7 @@ export const SpeakersScreen: React.FC = () => {
                         key={speaker.id}
                         speaker={speaker as AssignedSpeaker}
                         onUpdate={handleUpdateSpeaker}
+                        onSaveTextField={handleSaveAssignedSpeakerText}
                         onDelete={handleDeleteSpeaker}
                         isExpanded={expandedSpeakerId === speaker.id}
                         onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}

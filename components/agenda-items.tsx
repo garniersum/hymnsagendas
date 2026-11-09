@@ -18,6 +18,8 @@ import { usePreferences } from "../lib/preferences-context"
 import { useDebounce } from "../lib/utils"
 import { ConfirmModal } from "./confirm-modal"
 
+type TextFieldSaveStatus = "idle" | "saving"
+
 interface AgendaSpeakerItemProps {
   speaker: AssignedSpeaker
   draggable?: boolean
@@ -26,6 +28,8 @@ interface AgendaSpeakerItemProps {
   onDrop?: (e: React.DragEvent) => void
   isDragging?: boolean
   onUpdate: (id: number, updates: Partial<AssignedSpeaker>) => void
+  onSaveTextField?: (id: number, field: "topic" | "link", value: string | null) => Promise<void>
+  onSaveTopicOnBlur?: (id: number, topic: string | null) => Promise<void>
   onDelete?: (id: number) => void
   isExpanded: boolean
   onToggleExpand: () => void
@@ -39,6 +43,8 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   onDrop,
   isDragging,
   onUpdate,
+  onSaveTextField,
+  onSaveTopicOnBlur,
   onDelete,
   isExpanded,
   onToggleExpand,
@@ -51,6 +57,10 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   const [localLink, setLocalLink] = useState(speaker.link || "")
   const [localSexo, setLocalSexo] = useState(speaker.sexo)
   const [localOrder, setLocalOrder] = useState(speaker.order || "")
+  const [textSaveStatus, setTextSaveStatus] = useState<Record<"topic" | "link", TextFieldSaveStatus>>({
+    topic: "idle",
+    link: "idle",
+  })
   
   // State for delete functionality
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -90,13 +100,33 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   const handleTopicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     setLocalTopic(value)
-    debouncedUpdate(speaker.id, { topic: value || null })
+    setTextSaveStatus((current) => ({ ...current, topic: "idle" }))
+    if (!onSaveTextField && !onSaveTopicOnBlur) debouncedUpdate(speaker.id, { topic: value || null })
   }
 
   const handleLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     setLocalLink(value)
-    debouncedUpdate(speaker.id, { link: value || null })
+    setTextSaveStatus((current) => ({ ...current, link: "idle" }))
+    if (!onSaveTextField) debouncedUpdate(speaker.id, { link: value || null })
+  }
+
+  const handleTextFieldBlur = async (field: "topic" | "link", value: string) => {
+    const saveField = field === "topic" && onSaveTopicOnBlur
+      ? () => onSaveTopicOnBlur(speaker.id, value || null)
+      : onSaveTextField
+        ? () => onSaveTextField(speaker.id, field, value || null)
+        : null
+    if (!saveField || (speaker[field] ?? "") === value) return
+
+    setTextSaveStatus((current) => ({ ...current, [field]: "saving" }))
+    try {
+      await saveField()
+    } catch (error) {
+      console.error(`Failed to save speaker ${field}:`, error)
+    } finally {
+      setTextSaveStatus((current) => ({ ...current, [field]: "idle" }))
+    }
   }
 
   const handleSexoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -167,6 +197,8 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
               className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
               value={localTopic}
               onChange={handleTopicChange}
+              onBlur={(e) => void handleTextFieldBlur("topic", e.currentTarget.value)}
+              disabled={textSaveStatus.topic === "saving"}
             />
             <input
               type="text"
@@ -174,6 +206,8 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
               className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
               value={localLink}
               onChange={handleLinkChange}
+              onBlur={(e) => void handleTextFieldBlur("link", e.currentTarget.value)}
+              disabled={textSaveStatus.link === "saving"}
             />
             <div className="grid grid-cols-2 gap-3">
               <select
@@ -230,6 +264,7 @@ interface AgendaHymnItemProps {
   onDrop?: (e: React.DragEvent) => void
   isDragging?: boolean
   onUpdate: (id: number, updates: Partial<AssignedHymn>) => void
+  onSaveOrderOnBlur?: (id: number, order: HymnOrder | null) => Promise<void>
   onDelete?: (id: number) => void
   isExpanded: boolean
   onToggleExpand: () => void
@@ -243,6 +278,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   onDrop,
   isDragging,
   onUpdate,
+  onSaveOrderOnBlur,
   onDelete,
   isExpanded,
   onToggleExpand,
@@ -288,7 +324,17 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value
     setLocalOrder(value)
-    debouncedUpdate(hymn.id, { order: value as HymnOrder })
+    if (!onSaveOrderOnBlur) debouncedUpdate(hymn.id, { order: value as HymnOrder })
+  }
+
+  const handleOrderBlur = async (value: string) => {
+    if (!onSaveOrderOnBlur || (hymn.order || "") === value) return
+
+    try {
+      await onSaveOrderOnBlur(hymn.id, value ? value as HymnOrder : null)
+    } catch (error) {
+      console.error("Failed to save hymn order:", error)
+    }
   }
 
   const handleDeleteClick = () => {
@@ -345,6 +391,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
               className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
               value={localOrder}
               onChange={handleOrderChange}
+              onBlur={(e) => void handleOrderBlur(e.currentTarget.value)}
             >
               <option value="">Seleccionar orden</option>
               {HYMN_ORDERS.map((o) => (

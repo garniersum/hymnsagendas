@@ -1,17 +1,76 @@
 "use client"
 
 import type React from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Page } from "../types"
 import { UserGroupIcon } from "./icons"
 import { DisplayOptions } from "./display-options"
 import { usePreferences } from "../lib/preferences-context"
+import { appSettingsService } from "../services/appSettingsService"
 
 interface ProfileSettingsProps {
   setPage: (page: Page) => void
 }
 
+type UnitNameField = "barrio_name" | "stake_name"
+type UnitNameSaveStatus = "saving" | "saved" | "error"
+type UnitNameSaveMessage = { field: UnitNameField; status: UnitNameSaveStatus } | null
+
 export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => {
   const { unitType, setUnitType, loadingUnitType } = usePreferences()
+  const [barrioName, setBarrioName] = useState("")
+  const [stakeName, setStakeName] = useState("")
+  const [loadingUnitNames, setLoadingUnitNames] = useState(true)
+  const [unitNameSaveMessage, setUnitNameSaveMessage] = useState<UnitNameSaveMessage>(null)
+  const [unitNamesLoadError, setUnitNamesLoadError] = useState<string | null>(null)
+  const savedUnitNames = useRef<Record<UnitNameField, string>>({
+    barrio_name: "",
+    stake_name: "",
+  })
+  const saveRequestId = useRef(0)
+
+  useEffect(() => {
+    const loadUnitNames = async () => {
+      try {
+        const settings = await appSettingsService.getSettings()
+        if (!settings) {
+          setUnitNamesLoadError("No se encontró la configuración de la aplicación.")
+          return
+        }
+
+        const names = {
+          barrio_name: settings.barrio_name ?? "",
+          stake_name: settings.stake_name ?? "",
+        }
+        savedUnitNames.current = names
+        setBarrioName(names.barrio_name)
+        setStakeName(names.stake_name)
+      } catch (error) {
+        console.error("Failed to load unit names from Supabase:", error)
+        setUnitNamesLoadError("No se pudieron cargar los nombres de barrio y estaca.")
+      } finally {
+        setLoadingUnitNames(false)
+      }
+    }
+
+    loadUnitNames()
+  }, [])
+
+  const handleSaveUnitName = async (field: UnitNameField, name: string) => {
+    const value = name.trim()
+    if (value === savedUnitNames.current[field]) return
+
+    const requestId = ++saveRequestId.current
+    setUnitNameSaveMessage({ field, status: "saving" })
+    try {
+      await appSettingsService.updateUnitName(field, value)
+      savedUnitNames.current[field] = value
+      if (requestId === saveRequestId.current) setUnitNameSaveMessage({ field, status: "saved" })
+    } catch (error) {
+      console.error(`Failed to save ${field} to Supabase:`, error)
+      if (requestId === saveRequestId.current) setUnitNameSaveMessage({ field, status: "error" })
+    }
+  }
 
   const UNIT_OPTIONS = [
     { value: "barrio" as const, label: "Barrio" },
@@ -31,6 +90,72 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
 
       <div className="space-y-6 pb-8">
         <DisplayOptions />
+
+        <section className="w-full rounded-2xl bg-white p-6 shadow-lg dark:bg-gray-800">
+          <h2 className="mb-2 text-2xl font-normal text-gray-800 dark:text-white">Datos de la unidad</h2>
+
+          <div className="space-y-4">
+            <label
+              htmlFor="settings-barrio-name"
+              className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
+            >
+              <span className="block text-sm font-semibold text-gray-900 dark:text-white">Nombre del barrio</span>
+              <input
+                id="settings-barrio-name"
+                type="text"
+                value={barrioName}
+                onChange={(event) => {
+                  setBarrioName(event.target.value)
+                  setUnitNameSaveMessage(null)
+                }}
+                onBlur={(event) => void handleSaveUnitName("barrio_name", event.target.value)}
+                disabled={loadingUnitNames || (unitNameSaveMessage?.field === "barrio_name" && unitNameSaveMessage.status === "saving") || Boolean(unitNamesLoadError)}
+                autoComplete="organization"
+                className="mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white"
+              />
+            </label>
+
+            <label
+              htmlFor="settings-stake-name"
+              className="block w-full rounded-2xl border border-gray-300 bg-white px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 dark:border-gray-600 dark:bg-gray-800"
+            >
+              <span className="block text-sm font-semibold text-gray-900 dark:text-white">Nombre de la estaca</span>
+              <input
+                id="settings-stake-name"
+                type="text"
+                value={stakeName}
+                onChange={(event) => {
+                  setStakeName(event.target.value)
+                  setUnitNameSaveMessage(null)
+                }}
+                onBlur={(event) => void handleSaveUnitName("stake_name", event.target.value)}
+                disabled={loadingUnitNames || (unitNameSaveMessage?.field === "stake_name" && unitNameSaveMessage.status === "saving") || Boolean(unitNamesLoadError)}
+                autoComplete="organization"
+                className="mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white"
+              />
+            </label>
+
+            {loadingUnitNames && (
+              <p className="text-sm text-gray-500 dark:text-gray-400">Cargando nombres...</p>
+            )}
+            {unitNamesLoadError && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400">{unitNamesLoadError}</p>
+            )}
+            <div aria-live="polite" className="min-h-5 text-sm text-gray-500 dark:text-gray-400">
+              {unitNameSaveMessage?.status === "saving" && (
+                <p>Guardando {unitNameSaveMessage.field === "barrio_name" ? "nombre del barrio" : "nombre de la estaca"}...</p>
+              )}
+              {unitNameSaveMessage?.status === "saved" && (
+                <p>{unitNameSaveMessage.field === "barrio_name" ? "Nombre del barrio" : "Nombre de la estaca"} guardado.</p>
+              )}
+              {unitNameSaveMessage?.status === "error" && (
+                <p role="alert" className="text-red-600 dark:text-red-400">
+                  No se pudo guardar el {unitNameSaveMessage.field === "barrio_name" ? "nombre del barrio" : "nombre de la estaca"}. Sal del campo para reintentar.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
 
         <div className="w-full">
           <label className="block text-sm font-semibold text-gray-900 dark:text-white mb-2">

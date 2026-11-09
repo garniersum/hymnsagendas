@@ -247,6 +247,12 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     }
   }
 
+  const handleSaveSpeakerTopic = async (id: number, topic: string | null) => {
+    const updatedSpeaker = await apiService.speaker.updateSpeaker(id, { topic })
+    setAllSpeakers((prev) => prev.map((speaker) => (speaker.id === id ? updatedSpeaker : speaker)))
+    setAssignedSpeakers((prev) => prev.map((speaker) => (speaker.id === id ? updatedSpeaker : speaker)))
+  }
+
   const handleUpdateHymn = async (id: number, updates: Partial<AssignedHymn>) => {
     setAllHymns((prev) => prev.map((h) => (h.id === id ? { ...h, ...updates } : h)))
     try {
@@ -254,6 +260,12 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     } catch (error) {
       console.error("Failed to update hymn", error)
     }
+  }
+
+  const handleSaveHymnOrder = async (id: number, order: AssignedHymn["order"]) => {
+    const updatedHymn = await apiService.hymn.updateHymn(id, { order })
+    setAllHymns((prev) => prev.map((hymn) => (hymn.id === id ? updatedHymn : hymn)))
+    setAssignedHymns((prev) => prev.map((hymn) => (hymn.id === id ? updatedHymn : hymn)))
   }
 
   const handleDeleteSpeakerAssignment = async (id: number) => {
@@ -519,6 +531,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   onDrop={(e) => handleDrop(e, speaker.id)}
                   isDragging={draggedSpeakerId === speaker.id}
                   onUpdate={handleUpdateSpeaker}
+                  onSaveTopicOnBlur={handleSaveSpeakerTopic}
                   onDelete={handleDeleteSpeakerAssignment}
                   isExpanded={expandedSpeakerId === speaker.id}
                   onToggleExpand={() => setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))}
@@ -563,6 +576,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   onDrop={(e) => handleHymnDrop(e, hymn.id)}
                   isDragging={draggedHymnId === hymn.id}
                   onUpdate={handleUpdateHymn}
+                  onSaveOrderOnBlur={handleSaveHymnOrder}
                   onDelete={handleDeleteHymnAssignment}
                   isExpanded={expandedHymnId === hymn.id}
                   onToggleExpand={() => setExpandedHymnId((prev) => (prev === hymn.id ? null : hymn.id))}

@@ -36,5 +36,18 @@ export const appSettingsService = {
 
     if (error) throw error
     return data
+  },
+
+  updateUnitName: async (field: 'barrio_name' | 'stake_name', value: string): Promise<AppSettings> => {
+    checkSupabaseConfig()
+    const { data, error } = await supabase!
+      .from('app_settings')
+      .update({ [field]: value })
+      .eq('id', 1)
+      .select('*')
+      .single()
+
+    if (error) throw error
+    return data
   }
 }

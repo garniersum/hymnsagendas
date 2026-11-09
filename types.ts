@@ -75,6 +75,8 @@ export interface HymnTopic {
 export interface AppSettings {
   id: number;
   default_unit_type: 'barrio' | 'rama' | 'estaca' | 'distrito';
+  barrio_name: string | null;
+  stake_name: string | null;
   created_at?: string;
   updated_at?: string;
 }
