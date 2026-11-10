@@ -56,29 +56,32 @@ export const InvitationLetterPrint: React.FC<{
           { selector: ".invitation-print-unit", size: "24pt" },
           { selector: ".invitation-print-location", size: "18pt" },
           { selector: ".invitation-print-greeting", size: "19pt" },
-          { selector: ".invitation-print-name", size: "38pt" },
+          { selector: ".invitation-print-name", size: "20pt" },
           { selector: ".invitation-print-comfortaa", size: "15pt" },
         ]
-        const loadedFaces = await Promise.all(
-          fontSpecs.map(({ selector, size }) => {
-            const element = articleRef.current?.querySelector<HTMLElement>(selector)
-            if (!element) throw new Error(`Invitation font element not found: ${selector}`)
-            const { fontFamily } = window.getComputedStyle(element)
-            return document.fonts.load(`${size} ${fontFamily}`, element.textContent ?? "")
-          }),
-        )
-
-        await document.fonts.ready
-        if (loadedFaces.some((faces) => faces.length === 0)) {
-          throw new Error("One or more invitation fonts could not be loaded.")
+        if ("fonts" in document) {
+          const fontLoadResults = await Promise.allSettled(
+            fontSpecs.map(({ selector, size }) =>
+              Promise.resolve().then(() => {
+                const element = articleRef.current?.querySelector<HTMLElement>(selector)
+                if (!element) throw new Error(`Invitation font element not found: ${selector}`)
+                const { fontFamily } = window.getComputedStyle(element)
+                return document.fonts.load(`${size} ${fontFamily}`, element.textContent ?? "")
+              }),
+            ),
+          )
+          const failedLoads = fontLoadResults.filter((result) => result.status === "rejected")
+          if (failedLoads.length > 0) {
+            console.warn("Some invitation fonts could not be loaded; printing with browser fallbacks.")
+          }
+          await document.fonts.ready
         }
-        if (!cancelled) window.print()
       } catch (error) {
-        console.error("Failed to load invitation fonts:", error)
-        if (!cancelled) {
-          alert("No se pudieron cargar las tipografías de la carta. Verifica tu conexión y vuelve a intentar.")
-          onPrintComplete()
-        }
+        console.warn("Could not verify invitation fonts; continuing with browser fallbacks.", error)
+      }
+
+      if (!cancelled) {
+        window.print()
       }
     }
 
