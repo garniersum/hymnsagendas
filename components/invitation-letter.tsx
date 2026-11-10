@@ -2,6 +2,7 @@
 
 import type React from "react"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import type { AssignedSpeaker } from "../types"
 import { appSettingsService } from "../services/appSettingsService"
 
@@ -95,7 +96,7 @@ export const InvitationLetterPrint: React.FC<{
 
   if (!invitation) return null
 
-  return (
+  return createPortal(
     <article ref={articleRef} className="invitation-print-root" aria-label="Carta de invitación">
       <header className="invitation-print-header">
         <div className="invitation-print-unit">
@@ -141,6 +142,7 @@ export const InvitationLetterPrint: React.FC<{
           <span className="invitation-print-bishopric">El Obispado</span>
         </p>
       </main>
-    </article>
+    </article>,
+    document.body,
   )
 }

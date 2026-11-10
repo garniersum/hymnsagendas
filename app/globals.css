@@ -296,33 +296,26 @@
   html,
   body {
     width: 8.5in;
-    height: 11in !important;
-    min-height: 11in;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
-    overflow: visible !important;
+    padding: 0 !important;
+    overflow: hidden !important;
     background: #fff !important;
   }
 
-  body * {
-    visibility: hidden !important;
-    overflow: visible !important;
-  }
-
-  .invitation-print-root,
-  .invitation-print-root * {
-    visibility: visible !important;
+  body > :not(.invitation-print-root) {
+    display: none !important;
   }
 
   .invitation-print-root {
     display: block !important;
-    position: absolute;
-    top: 0;
-    left: 0;
+    position: static;
     box-sizing: border-box;
     width: 8.5in;
-    height: 11in;
+    height: 10.9in;
     min-height: 0;
-    max-height: 11in;
+    max-height: 10.9in;
     overflow: hidden !important;
     break-inside: avoid;
     break-after: avoid;
