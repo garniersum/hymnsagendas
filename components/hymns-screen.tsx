@@ -13,7 +13,7 @@ import "react-datepicker/dist/react-datepicker.css"
 import { usePreferences } from "../lib/preferences-context"
 import { useDebounce } from "../lib/utils"
 
-export const HymnsScreen: React.FC = () => {
+export const HymnsScreen: React.FC<{ onAddPanelChange?: (isOpen: boolean) => void }> = ({ onAddPanelChange }) => {
   const { fontSize } = usePreferences()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [hymns, setHymns] = useState<AssignedHymn[]>([])
@@ -38,6 +38,12 @@ export const HymnsScreen: React.FC = () => {
   const [hymnToDelete, setHymnToDelete] = useState<AssignedHymn | null>(null)
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
   const [hymnToDeleteConfirm, setHymnToDeleteConfirm] = useState<AssignedHymn | null>(null)
+
+  useEffect(() => {
+    onAddPanelChange?.(showAddHymnPanel)
+  }, [onAddPanelChange, showAddHymnPanel])
+
+  useEffect(() => () => onAddPanelChange?.(false), [onAddPanelChange])
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -561,13 +567,13 @@ export const HymnsScreen: React.FC = () => {
         {showAddHymnPanel && (
           <>
             <div className="absolute inset-0 bg-black/50 z-40" onClick={handleCancelAddHymn} />
-            <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
+            <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[85dvh] flex flex-col overflow-hidden animate-fade-in-up">
               <div className="p-4 border-b border-gray-100 dark:border-gray-700">
                 <h3 className={`text-lg font-semibold text-gray-800 dark:text-white ${getFontSizeClass()}`}>
                   Agregar nuevo himno
                 </h3>
               </div>
-              <div className="p-4 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4">
                 <div>
                   <label className={`block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 ${getFontSizeClass()}`}>
                     Número
@@ -627,20 +633,20 @@ export const HymnsScreen: React.FC = () => {
                     ))}
                   </select>
                 </div>
-                <div className="flex gap-3 pt-4">
-                  <button
-                    onClick={handleCancelAddHymn}
-                    className="flex-1 px-4 py-3 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleCreateHymn}
-                    className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
-                  >
-                    Agregar
-                  </button>
-                </div>
+              </div>
+              <div className="flex gap-3 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <button
+                  onClick={handleCancelAddHymn}
+                  className="flex-1 px-4 py-3 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleCreateHymn}
+                  className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+                >
+                  Agregar
+                </button>
               </div>
             </div>
           </>

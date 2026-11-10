@@ -449,8 +449,8 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   )
 
   return (
-    <div className="h-screen overflow-y-auto bg-gray-50 dark:bg-gray-900">
-      <div className={`p-4 space-y-6 pb-32 ${getFontSizeClass()}`}>
+    <div className="relative flex h-full flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <div className={`min-h-0 flex-1 space-y-2 overflow-y-auto p-4 pb-8 ${getFontSizeClass()}`}>
         <div className="relative">
           <div className="w-full px-3 py-2 text-gray-500 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
             {selectedDate
@@ -479,7 +479,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           fontSizeClass={getFontSizeClass()}
         />
 
-        <div className="space-y-4">
+        <div className="space-y-2">
           <LeaderSelect
             id="agenda-conducting"
             label="Dirige"
@@ -498,7 +498,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 py-3">
           <CheckboxItem label="Asuntos de barrio" checked={asuntosBarrio} onChange={setAsuntosBarrio} />
           <CheckboxItem label="Asuntos de estaca" checked={asuntosEstaca} onChange={setAsuntosEstaca} />
           <CheckboxItem label="Domingo de testimonios" checked={domingoTestimonios} onChange={setDomingoTestimonios} />
@@ -552,7 +552,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </div>
         )}
 
-        <div>
+        <div className="mt-6">
           <div className="flex items-center justify-between mb-2">
             <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Himnos:</h2>
             {existingAgenda && (
@@ -597,7 +597,8 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </div>
         </div>
 
-        <div className="absolute bottom-14 left-4 right-4 z-10 flex gap-2">
+      </div>
+      <div className="z-10 flex shrink-0 gap-2 border-t border-gray-200 bg-gray-50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-gray-700 dark:bg-gray-900">
           {onCancel && (
             <button
               onClick={onCancel}
@@ -647,7 +648,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
             <PlusIcon className="w-5 h-5" />
             <span className={getFontSizeClass()}>{existingAgenda ? "Guardar" : "Añadir"}</span>
           </button>
-        </div>
+      </div>
 
         {sheetType && (
           <>
@@ -744,7 +745,6 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
             </div>
           </>
         )}
-      </div>
       <InvitationLetterPrint invitation={invitation} onPrintComplete={clearInvitation} />
     </div>
   )

@@ -91,15 +91,16 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
   }
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto p-4 bg-gray-50 dark:bg-gray-900">
-      <div className="flex flex-col items-center space-y-6 mb-8">
-        <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-24 h-24 flex items-center justify-center">
-          <UserGroupIcon className="w-12 h-12 text-gray-600 dark:text-gray-300" />
+    <div className="flex h-full flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="flex flex-col items-center space-y-6 mb-8">
+          <div className="bg-gray-200 dark:bg-gray-700 rounded-full w-24 h-24 flex items-center justify-center">
+            <UserGroupIcon className="w-12 h-12 text-gray-600 dark:text-gray-300" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Settings</h1>
         </div>
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Settings</h1>
-      </div>
 
-      <div className="space-y-6 pb-8">
+        <div className="space-y-6 pb-4">
         <DisplayOptions />
 
         <section className="w-full rounded-2xl bg-white p-6 shadow-lg dark:bg-gray-800">
@@ -189,16 +190,17 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
               ))}
             </div>
           )}
+          </div>
         </div>
+      </div>
 
-        <div className="w-full pt-4">
-          <button
-            onClick={() => setPage("agenda")}
-            className="w-full bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform text-lg font-medium"
+      <div className="shrink-0 border-t border-gray-200 bg-gray-50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-gray-700 dark:bg-gray-900">
+        <button
+          onClick={() => setPage("agenda")}
+          className="w-full bg-blue-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform text-lg font-medium"
           >
             Ir a Agenda
-          </button>
-        </div>
+        </button>
       </div>
     </div>
   )

@@ -134,7 +134,7 @@ export const InvitationLetterPrint: React.FC<{
           {invitation.speaker.topic || "Tema por definir"}
         </p>
         <p className="invitation-print-comfortaa">
-          El tiempo asignado para su discurso es de 8 a 10 minutos. Agradeceríamos mucho su participación y que se presente con 15 minutos de anticipación a la reunión. Rogamos que el Padre Celestial le ayude a declarar Sus palabras ese día.
+          El tiempo asignado para su discurso es de 10 a 12 minutos. Agradeceríamos mucho su participación y que se presente con 15 minutos de anticipación a la reunión. Rogamos que el Padre Celestial le ayude a declarar Sus palabras ese día.
         </p>
         <p className="invitation-print-closing invitation-print-comfortaa">
           Atentamente,
