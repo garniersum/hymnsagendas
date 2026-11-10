@@ -30,9 +30,9 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="md:flex md:justify-center md:items-center md:min-h-screen md:bg-gray-200 bg-gray-50 h-screen w-full">
+    <div className="md:flex md:justify-center md:items-center md:min-h-screen md:bg-gray-200 bg-gray-50 h-[100dvh] w-full">
       <div className="w-full h-full md:max-w-sm md:h-[800px] md:max-h-[90vh] bg-gray-50 md:rounded-3xl md:shadow-2xl overflow-hidden relative flex flex-col">
-        <main className={`flex-grow overflow-hidden ${page !== "settings" && !isAddingHymn ? "pb-16" : ""}`}>{renderPage()}</main>
+        <main className={`flex-grow overflow-hidden ${page !== "settings" && !isAddingHymn && !isEditingAgenda ? "pb-16" : ""}`}>{renderPage()}</main>
         {page !== "settings" && !isEditingAgenda && !isAddingHymn && <BottomNav activePage={page} setPage={setPage} />}
       </div>
     </div>
