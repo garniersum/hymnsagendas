@@ -296,13 +296,16 @@
   html,
   body {
     width: 8.5in;
+    height: 11in !important;
     min-height: 11in;
     margin: 0 !important;
+    overflow: visible !important;
     background: #fff !important;
   }
 
   body * {
     visibility: hidden !important;
+    overflow: visible !important;
   }
 
   .invitation-print-root,
@@ -312,11 +315,19 @@
 
   .invitation-print-root {
     display: block !important;
-    position: fixed;
-    inset: 0 auto auto 0;
+    position: absolute;
+    top: 0;
+    left: 0;
     box-sizing: border-box;
     width: 8.5in;
-    min-height: 11in;
+    height: 11in;
+    min-height: 0;
+    max-height: 11in;
+    overflow: hidden !important;
+    break-inside: avoid;
+    break-after: avoid;
+    page-break-inside: avoid;
+    page-break-after: avoid;
     padding: 0.55in 0.7in;
     color: #171717 !important;
     background: #fff !important;
