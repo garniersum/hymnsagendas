@@ -31,6 +31,7 @@ interface AgendaSpeakerItemProps {
   onUpdate: (id: number, updates: Partial<AssignedSpeaker>) => void
   onSaveTextField?: (id: number, field: "topic" | "link", value: string | null) => Promise<void>
   onSaveTopicOnBlur?: (id: number, topic: string | null) => Promise<void>
+  readOnly?: boolean
   onDelete?: (id: number) => void
   onPrintInvitation?: (speaker: AssignedSpeaker) => void
   isExpanded: boolean
@@ -47,6 +48,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   onUpdate,
   onSaveTextField,
   onSaveTopicOnBlur,
+  readOnly = false,
   onDelete,
   onPrintInvitation,
   isExpanded,
@@ -94,6 +96,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   }
 
   const handleDragStartLocal = (e: React.DragEvent) => {
+    if (readOnly) return
     if (cardRef.current) {
       e.dataTransfer.setDragImage(cardRef.current, 0, 0)
     }
@@ -101,6 +104,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   }
 
   const handleTopicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (readOnly) return
     const value = e.target.value
     setLocalTopic(value)
     setTextSaveStatus((current) => ({ ...current, topic: "idle" }))
@@ -108,6 +112,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   }
 
   const handleLinkChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (readOnly) return
     const value = e.target.value
     setLocalLink(value)
     setTextSaveStatus((current) => ({ ...current, link: "idle" }))
@@ -115,6 +120,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   }
 
   const handleTextFieldBlur = async (field: "topic" | "link", value: string) => {
+    if (readOnly) return
     const saveField = field === "topic" && onSaveTopicOnBlur
       ? () => onSaveTopicOnBlur(speaker.id, value || null)
       : onSaveTextField
@@ -133,12 +139,14 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   }
 
   const handleSexoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (readOnly) return
     const value = e.target.value as Sexo
     setLocalSexo(value)
     debouncedUpdate(speaker.id, { sexo: value })
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (readOnly) return
     const value = e.target.value
     setLocalOrder(value)
     debouncedUpdate(speaker.id, {
@@ -147,6 +155,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
   }
 
   const handleDeleteClick = () => {
+    if (readOnly) return
     setShowDeleteModal(true)
   }
 
@@ -172,8 +181,8 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
       >
         <div className="flex items-center space-x-3 cursor-pointer" onClick={onToggleExpand}>
           <div
-            className="cursor-grab active:cursor-grabbing"
-            draggable={draggable}
+            className={readOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing"}
+            draggable={!readOnly && draggable}
             onDragStart={handleDragStartLocal}
             onClick={(e) => e.stopPropagation()}
           >
@@ -201,7 +210,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
               value={localTopic}
               onChange={handleTopicChange}
               onBlur={(e) => void handleTextFieldBlur("topic", e.currentTarget.value)}
-              disabled={textSaveStatus.topic === "saving"}
+              disabled={readOnly || textSaveStatus.topic === "saving"}
             />
             <input
               type="text"
@@ -210,13 +219,14 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
               value={localLink}
               onChange={handleLinkChange}
               onBlur={(e) => void handleTextFieldBlur("link", e.currentTarget.value)}
-              disabled={textSaveStatus.link === "saving"}
+              disabled={readOnly || textSaveStatus.link === "saving"}
             />
             <div className="grid grid-cols-2 gap-3">
               <select
                 className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
                 value={localSexo}
                 onChange={handleSexoChange}
+                disabled={readOnly}
               >
                 <option value="Hombre">Hombre</option>
                 <option value="Mujer">Mujer</option>
@@ -225,6 +235,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
                 className={`w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${getFontSizeClass()}`}
                 value={localOrder}
                 onChange={handleOrderChange}
+                disabled={readOnly}
               >
                 <option value="">Orden</option>
                 {SPEAKER_ORDERS.map((o) => (
@@ -234,8 +245,8 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
                 ))}
               </select>
             </div>
-            {(onDelete || onPrintInvitation) && (
-              <div className={`mt-2 grid gap-2 ${onDelete && onPrintInvitation ? "grid-cols-2" : "grid-cols-1"}`}>
+            {((onDelete && !readOnly) || onPrintInvitation) && (
+              <div className={`mt-2 grid gap-2 ${onDelete && !readOnly && onPrintInvitation ? "grid-cols-2" : "grid-cols-1"}`}>
                 {onPrintInvitation && (
                   <button
                     onClick={() => onPrintInvitation({ ...speaker, topic: localTopic.trim() || null, sexo: localSexo })}
@@ -247,7 +258,7 @@ export const AgendaSpeakerItem: React.FC<AgendaSpeakerItemProps> = ({
                     <span className="text-sm font-medium">Imprimir carta</span>
                   </button>
                 )}
-                {onDelete && (
+                {onDelete && !readOnly && (
                   <button
                     onClick={handleDeleteClick}
                     className="px-3 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors flex items-center justify-center gap-2"
@@ -283,6 +294,7 @@ interface AgendaHymnItemProps {
   isDragging?: boolean
   onUpdate: (id: number, updates: Partial<AssignedHymn>) => void
   onSaveOrderOnBlur?: (id: number, order: HymnOrder | null) => Promise<void>
+  readOnly?: boolean
   onDelete?: (id: number) => void
   isExpanded: boolean
   onToggleExpand: () => void
@@ -297,6 +309,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   isDragging,
   onUpdate,
   onSaveOrderOnBlur,
+  readOnly = false,
   onDelete,
   isExpanded,
   onToggleExpand,
@@ -333,6 +346,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   }
 
   const handleDragStartLocal = (e: React.DragEvent) => {
+    if (readOnly) return
     if (cardRef.current) {
       e.dataTransfer.setDragImage(cardRef.current, 0, 0)
     }
@@ -340,12 +354,14 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   }
 
   const handleOrderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (readOnly) return
     const value = e.target.value
     setLocalOrder(value)
     if (!onSaveOrderOnBlur) debouncedUpdate(hymn.id, { order: value as HymnOrder })
   }
 
   const handleOrderBlur = async (value: string) => {
+    if (readOnly) return
     if (!onSaveOrderOnBlur || (hymn.order || "") === value) return
 
     try {
@@ -356,6 +372,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
   }
 
   const handleDeleteClick = () => {
+    if (readOnly) return
     setShowDeleteModal(true)
   }
 
@@ -381,8 +398,8 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
       >
         <div className="flex items-center space-x-3 cursor-pointer" onClick={onToggleExpand}>
           <div
-            className="cursor-grab active:cursor-grabbing"
-            draggable={draggable}
+            className={readOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing"}
+            draggable={!readOnly && draggable}
             onDragStart={handleDragStartLocal}
             onClick={(e) => e.stopPropagation()}
           >
@@ -410,6 +427,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
               value={localOrder}
               onChange={handleOrderChange}
               onBlur={(e) => void handleOrderBlur(e.currentTarget.value)}
+              disabled={readOnly}
             >
               <option value="">Seleccionar orden</option>
               {HYMN_ORDERS.map((o) => (
@@ -418,7 +436,7 @@ export const AgendaHymnItem: React.FC<AgendaHymnItemProps> = ({
                 </option>
               ))}
             </select>
-            {onDelete && (
+            {onDelete && !readOnly && (
               <button
                 onClick={handleDeleteClick}
                 className="w-full mt-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors flex items-center justify-center gap-2"

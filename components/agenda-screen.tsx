@@ -2,8 +2,9 @@
 
 import type React from "react"
 import { useState, useEffect, useMemo } from "react"
-import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, type Leader, type AssignedSpeaker, type AssignedHymn, type HymnCollection } from "../types"
+import { type Hymn, type Speaker, type SpeakerOrder, HYMN_ORDERS, type Agenda, type AgendaWithLeaders, type Leader, type AssignedSpeaker, type AssignedHymn, type HymnCollection } from "../types"
 import { apiService } from "../services/apiService"
+import { appSettingsService } from "../services/appSettingsService"
 import { CalendarIcon, SearchIcon, PlusIcon, ChevronDownIcon, TrashIcon } from "./icons"
 import { AgendaSpeakerItem, AgendaHymnItem } from "./agenda-items"
 import { InvitationLetterPrint, useInvitationPrint } from "./invitation-letter"
@@ -11,6 +12,15 @@ import { usePreferences } from "../lib/preferences-context"
 import { ConfirmModal } from "./confirm-modal"
 
 const AGENDA_TYPES = ["Reunión sacramental", "Servicio bautismal", "Conferencia", "Noche de hogar"] as const
+
+const isPastAgendaDate = (date: string) => {
+  const agendaDate = new Date(`${date}T00:00:00`)
+  if (Number.isNaN(agendaDate.getTime())) return false
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return agendaDate < today
+}
 
 const pickAllowedValue = (value: string | null | undefined, options: readonly string[]) =>
   value && options.includes(value) ? value : ""
@@ -23,8 +33,9 @@ const LabeledSelect: React.FC<{
   value: string
   options: readonly string[]
   onChange: (value: string) => void
+  disabled?: boolean
   fontSizeClass?: string
-}> = ({ id, label, value, options, onChange, fontSizeClass = "" }) => (
+}> = ({ id, label, value, options, onChange, disabled = false, fontSizeClass = "" }) => (
   <label
     htmlFor={id}
     className="block w-full rounded-2xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
@@ -35,9 +46,10 @@ const LabeledSelect: React.FC<{
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
         className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${fontSizeClass} ${
           value ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"
-        }`}
+        } disabled:cursor-not-allowed disabled:opacity-60`}
       >
         <option value=""></option>
         {options.map((option) => (
@@ -57,8 +69,9 @@ const LeaderSelect: React.FC<{
   value: number | null
   leaders: Leader[]
   onChange: (value: number | null) => void
+  disabled?: boolean
   fontSizeClass?: string
-}> = ({ id, label, value, leaders, onChange, fontSizeClass = "" }) => (
+}> = ({ id, label, value, leaders, onChange, disabled = false, fontSizeClass = "" }) => (
   <label
     htmlFor={id}
     className="block w-full rounded-2xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500"
@@ -69,9 +82,10 @@ const LeaderSelect: React.FC<{
         id={id}
         value={value || ""}
         onChange={(e) => onChange(e.target.value ? Number.parseInt(e.target.value) : null)}
+        disabled={disabled}
         className={`w-full appearance-none bg-transparent pr-6 text-base focus:outline-none ${fontSizeClass} ${
           value ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"
-        }`}
+        } disabled:cursor-not-allowed disabled:opacity-60`}
       >
         <option value="">Seleccionar</option>
         {leaders.map((leader) => (
@@ -85,9 +99,24 @@ const LeaderSelect: React.FC<{
   </label>
 )
 
-const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
+const LeaderDisplay: React.FC<{ label: string; name?: string; role?: string | null; fontSizeClass?: string }> = ({
+  label,
+  name,
+  role,
+  fontSizeClass = "",
+}) => (
+  <div className="block w-full">
+    <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
+    <span className={`mt-0.5 block text-base ${fontSizeClass} ${name ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>
+      {name ? `${name}${role ? ` (${role})` : ""}` : "Sin asignar"}
+    </span>
+  </div>
+)
+
+const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
   const { fontSize, unitType } = usePreferences()
   const { invitation, printInvitation, clearInvitation } = useInvitationPrint()
+  const isReadOnly = Boolean(existingAgenda && isPastAgendaDate(existingAgenda.date))
   const [selectedDate, setSelectedDate] = useState(existingAgenda?.date || "")
   const [allSpeakers, setAllSpeakers] = useState<AssignedSpeaker[]>([])
   const [allHymns, setAllHymns] = useState<AssignedHymn[]>([])
@@ -109,6 +138,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   const [domingoTestimonios, setDomingoTestimonios] = useState(existingAgenda?.domingo_testimonios || false)
   const [collections, setCollections] = useState<HymnCollection[]>([])
   const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
+  const [barrioName, setBarrioName] = useState("")
 
   const getFontSizeClass = () => {
     switch (fontSize) {
@@ -143,6 +173,25 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     }
     fetchData()
   }, [])
+
+  useEffect(() => {
+    if (!isReadOnly) return
+
+    let isActive = true
+    const fetchBarrioName = async () => {
+      try {
+        const settings = await appSettingsService.getSettings()
+        if (isActive) setBarrioName(settings?.barrio_name?.trim() || "")
+      } catch (error) {
+        console.error("Failed to fetch barrio name", error)
+      }
+    }
+
+    void fetchBarrioName()
+    return () => {
+      isActive = false
+    }
+  }, [isReadOnly])
 
   // Cargar asignaciones cuando se selecciona una fecha
   useEffect(() => {
@@ -218,6 +267,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   }, [sheetType, availableSpeakers, availableHymns, sheetSearchTerm, selectedCollectionId])
 
   const handleAssign = async (item: AssignedSpeaker | AssignedHymn) => {
+    if (isReadOnly) return
     if (!selectedDate) {
       alert("Por favor selecciona una fecha primero.")
       return
@@ -241,6 +291,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   }
 
   const handleUpdateSpeaker = async (id: number, updates: Partial<AssignedSpeaker>) => {
+    if (isReadOnly) return
     setAllSpeakers((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)))
     try {
       await apiService.speaker.updateSpeaker(id, updates)
@@ -250,12 +301,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   }
 
   const handleSaveSpeakerTopic = async (id: number, topic: string | null) => {
+    if (isReadOnly) return
     const updatedSpeaker = await apiService.speaker.updateSpeaker(id, { topic })
     setAllSpeakers((prev) => prev.map((speaker) => (speaker.id === id ? updatedSpeaker : speaker)))
     setAssignedSpeakers((prev) => prev.map((speaker) => (speaker.id === id ? updatedSpeaker : speaker)))
   }
 
   const handleUpdateHymn = async (id: number, updates: Partial<AssignedHymn>) => {
+    if (isReadOnly) return
     setAllHymns((prev) => prev.map((h) => (h.id === id ? { ...h, ...updates } : h)))
     try {
       await apiService.hymn.updateHymn(id, updates)
@@ -265,12 +318,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   }
 
   const handleSaveHymnOrder = async (id: number, order: AssignedHymn["order"]) => {
+    if (isReadOnly) return
     const updatedHymn = await apiService.hymn.updateHymn(id, { order })
     setAllHymns((prev) => prev.map((hymn) => (hymn.id === id ? updatedHymn : hymn)))
     setAssignedHymns((prev) => prev.map((hymn) => (hymn.id === id ? updatedHymn : hymn)))
   }
 
   const handleDeleteSpeakerAssignment = async (id: number) => {
+    if (isReadOnly) return
     try {
       await apiService.speaker.updateSpeaker(id, { 
         assignedDate: null, 
@@ -289,6 +344,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   }  
 
   const handleDeleteHymnAssignment = async (id: number) => {
+    if (isReadOnly) return
     try {
       await apiService.hymn.updateHymn(id, { 
         assignedDate: null, 
@@ -305,22 +361,26 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   }
 
   const handleDragStart = (e: React.DragEvent, id: number) => {
+    if (isReadOnly) return
     setDraggedSpeakerId(id)
     e.dataTransfer.effectAllowed = "move"
   }
 
   const handleHymnDragStart = (e: React.DragEvent, id: number) => {
+    if (isReadOnly) return
     setDraggedHymnId(id)
     e.dataTransfer.effectAllowed = "move"
   }
 
   const handleDragOver = (e: React.DragEvent) => {
+    if (isReadOnly) return
     e.preventDefault()
     e.dataTransfer.dropEffect = "move"
   }
 
   const handleDrop = async (e: React.DragEvent, targetId: number) => {
     e.preventDefault()
+    if (isReadOnly) return
     if (draggedSpeakerId === null || draggedSpeakerId === targetId) return
 
     const currentList = [...sortedAssignedSpeakers]
@@ -360,6 +420,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
   const handleHymnDrop = async (e: React.DragEvent, targetId: number) => {
     e.preventDefault()
+    if (isReadOnly) return
     if (draggedHymnId === null || draggedHymnId === targetId) return
 
     const currentList = [...sortedAssignedHymns]
@@ -396,7 +457,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
     }
   }
 
-  const CheckboxItem: React.FC<{ label: string; checked: boolean; onChange: (checked: boolean) => void }> = ({ label, checked, onChange }) => (
+  const CheckboxItem: React.FC<{ label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }> = ({ label, checked, onChange, disabled = false }) => (
     <div className="flex items-center">
       <input
         id={`agenda-${label}`}
@@ -405,6 +466,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
         className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
+        disabled={disabled}
       />
       <label htmlFor={`agenda-${label}`} className="ml-2 block text-md text-gray-700 dark:text-gray-300">
         {label}
@@ -450,65 +512,96 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
-      <div className={`min-h-0 flex-1 space-y-2 overflow-y-auto p-4 pb-8 ${getFontSizeClass()}`}>
-        <div className="relative">
-          <div className="w-full px-3 py-2 text-gray-500 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
-            {selectedDate
-              ? new Date(selectedDate + "T00:00:00").toLocaleDateString("es-ES", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })
-              : "Fecha:"}
+      <div className={`min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-8 ${getFontSizeClass()}`}>
+        {isReadOnly ? (
+          <div className={`w-full text-center font-medium text-gray-800 dark:text-white ${getFontSizeClass()}`}>
+            {`${existingAgenda.meeting_type || "Agenda"}, barrio ${barrioName || "sin nombre"}, ${new Date(`${existingAgenda.date}T00:00:00`).toLocaleDateString("es-ES", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}`}
           </div>
-          <input
-            type="date"
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-            onChange={(e) => setSelectedDate(e.target.value)}
-            value={selectedDate}
-          />
-          <ChevronDownIcon className="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        ) : (
+          <>
+            <div className="relative">
+              <div className="w-full px-3 py-2 text-gray-500 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+                {selectedDate
+                  ? new Date(selectedDate + "T00:00:00").toLocaleDateString("es-ES", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : "Fecha:"}
+              </div>
+              <input
+                type="date"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                onChange={(e) => setSelectedDate(e.target.value)}
+                value={selectedDate}
+              />
+              <ChevronDownIcon className="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
 
-        <LabeledSelect
-          id="agenda-meeting-type"
-          label="Tipo de agenda"
-          value={meetingType}
-          options={AGENDA_TYPES}
-          onChange={setMeetingType}
-          fontSizeClass={getFontSizeClass()}
-        />
+            <LabeledSelect
+              id="agenda-meeting-type"
+              label="Tipo de agenda"
+              value={meetingType}
+              options={AGENDA_TYPES}
+              onChange={setMeetingType}
+              fontSizeClass={getFontSizeClass()}
+            />
+          </>
+        )}
 
         <div className="space-y-2">
-          <LeaderSelect
-            id="agenda-conducting"
-            label="Dirige"
-            value={conductingId}
-            leaders={leaders}
-            onChange={setConductingId}
-            fontSizeClass={getFontSizeClass()}
-          />
-          <LeaderSelect
-            id="agenda-presiding"
-            label="Preside"
-            value={presidingId}
-            leaders={leaders}
-            onChange={setPresidingId}
-            fontSizeClass={getFontSizeClass()}
-          />
+          {isReadOnly ? (
+            <>
+              <LeaderDisplay
+                label="Dirigió"
+                name={existingAgenda.conducting_leader?.name}
+                role={existingAgenda.conducting_leader?.role}
+                fontSizeClass={getFontSizeClass()}
+              />
+              <LeaderDisplay
+                label="Presidió"
+                name={existingAgenda.presiding_leader?.name}
+                role={existingAgenda.presiding_leader?.role}
+                fontSizeClass={getFontSizeClass()}
+              />
+            </>
+          ) : (
+            <>
+              <LeaderSelect
+                id="agenda-conducting"
+                label="Dirige"
+                value={conductingId}
+                leaders={leaders}
+                onChange={setConductingId}
+                fontSizeClass={getFontSizeClass()}
+              />
+              <LeaderSelect
+                id="agenda-presiding"
+                label="Preside"
+                value={presidingId}
+                leaders={leaders}
+                onChange={setPresidingId}
+                fontSizeClass={getFontSizeClass()}
+              />
+            </>
+          )}
         </div>
 
         <div className="space-y-2 py-3">
-          <CheckboxItem label="Asuntos de barrio" checked={asuntosBarrio} onChange={setAsuntosBarrio} />
-          <CheckboxItem label="Asuntos de estaca" checked={asuntosEstaca} onChange={setAsuntosEstaca} />
-          <CheckboxItem label="Domingo de testimonios" checked={domingoTestimonios} onChange={setDomingoTestimonios} />
+          <CheckboxItem label="Asuntos de barrio" checked={asuntosBarrio} onChange={setAsuntosBarrio} disabled={isReadOnly} />
+          <CheckboxItem label="Asuntos de estaca" checked={asuntosEstaca} onChange={setAsuntosEstaca} disabled={isReadOnly} />
+          <CheckboxItem label="Domingo de testimonios" checked={domingoTestimonios} onChange={setDomingoTestimonios} disabled={isReadOnly} />
         </div>
 
         {!domingoTestimonios && (
           <div>
             <div className="flex items-center justify-between mb-2">
               <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Discursantes:</h2>
-              {existingAgenda && (
+              {existingAgenda && !isReadOnly && (
                 <button
                   onClick={() => {
                     if (!selectedDate) {
@@ -532,11 +625,12 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                   <AgendaSpeakerItem
                     key={speaker.id}
                     speaker={speaker}
-                    draggable
+                    draggable={!isReadOnly}
                     onDragStart={(e) => handleDragStart(e, speaker.id)}
                     onDragOver={handleDragOver}
                     onDrop={(e) => handleDrop(e, speaker.id)}
                     isDragging={draggedSpeakerId === speaker.id}
+                    readOnly={isReadOnly}
                     onUpdate={handleUpdateSpeaker}
                     onSaveTopicOnBlur={handleSaveSpeakerTopic}
                     onDelete={handleDeleteSpeakerAssignment}
@@ -552,10 +646,10 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           </div>
         )}
 
-        <div className="mt-6">
+        <div className="mt-4">
           <div className="flex items-center justify-between mb-2">
             <h2 className={`text-xl font-semibold text-gray-800 dark:text-gray-300 ${getFontSizeClass()}`}>Himnos:</h2>
-            {existingAgenda && (
+            {existingAgenda && !isReadOnly && (
               <button
                 onClick={() => {
                   if (!selectedDate) {
@@ -579,11 +673,12 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
                 <AgendaHymnItem
                   key={hymn.id}
                   hymn={hymn}
-                  draggable
+                  draggable={!isReadOnly}
                   onDragStart={(e) => handleHymnDragStart(e, hymn.id)}
                   onDragOver={handleDragOver}
                   onDrop={(e) => handleHymnDrop(e, hymn.id)}
                   isDragging={draggedHymnId === hymn.id}
+                  readOnly={isReadOnly}
                   onUpdate={handleUpdateHymn}
                   onSaveOrderOnBlur={handleSaveHymnOrder}
                   onDelete={handleDeleteHymnAssignment}
@@ -604,10 +699,10 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
               onClick={onCancel}
               className="flex-1 bg-gray-600 text-white rounded-full px-6 py-3 shadow-lg hover:bg-gray-700 active:scale-95 transition-transform flex items-center justify-center space-x-2 text-lg"
             >
-              <span className={getFontSizeClass()}>Cancelar</span>
+              <span className={getFontSizeClass()}>{isReadOnly ? "Volver" : "Cancelar"}</span>
             </button>
           )}
-          <button
+          {!isReadOnly && <button
             onClick={async () => {
               if (!selectedDate) {
                 alert("Por favor selecciona una fecha primero.")
@@ -647,7 +742,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
           >
             <PlusIcon className="w-5 h-5" />
             <span className={getFontSizeClass()}>{existingAgenda ? "Guardar" : "Añadir"}</span>
-          </button>
+          </button>}
       </div>
 
         {sheetType && (
@@ -750,10 +845,10 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: Agenda; onCancel?: () => v
   )
 }
 
-const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void; onDelete: () => void }> = ({ agenda, onClick, onDelete }) => {
+const AgendaListItem: React.FC<{ agenda: AgendaWithLeaders; onClick: () => void; onDelete: () => void }> = ({ agenda, onClick, onDelete }) => {
   const { fontSize } = usePreferences()
   const dateObj = new Date(agenda.date + "T00:00:00")
-  const isPastDate = dateObj < new Date()
+  const isPastDate = isPastAgendaDate(agenda.date)
   
   const dayName = dateObj.toLocaleDateString("es-ES", { weekday: "long" })
   const formattedDate = `${dateObj.getFullYear()} ${dateObj.toLocaleDateString("es-ES", { month: "short" })} ${dateObj.getDate()}, ${dayName.charAt(0).toUpperCase() + dayName.slice(1)}`
@@ -771,7 +866,7 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void; onDelete: 
 
   const details = [
     agenda.meeting_type,
-    (agenda as any).conducting_leader?.name && `${isPastDate ? "Dirigió" : "Dirige"}: ${(agenda as any).conducting_leader.name}${(agenda as any).conducting_leader.role ? ` (${(agenda as any).conducting_leader.role})` : ""}`,
+    agenda.conducting_leader?.name && `${isPastDate ? "Dirigió" : "Dirige"}: ${agenda.conducting_leader.name}${agenda.conducting_leader.role ? ` (${agenda.conducting_leader.role})` : ""}`,
   ]
     .filter(Boolean)
     .map((item) => `• ${item}`)
@@ -836,8 +931,8 @@ const AgendaListItem: React.FC<{ agenda: Agenda; onClick: () => void; onDelete: 
 export const AgendaScreen: React.FC<{ onEditingChange?: (isEditing: boolean) => void }> = ({ onEditingChange }) => {
   const { fontSize } = usePreferences()
   const [isCreating, setIsCreating] = useState(false)
-  const [editingAgenda, setEditingAgenda] = useState<Agenda | null>(null)
-  const [agendas, setAgendas] = useState<Agenda[]>([])
+  const [editingAgenda, setEditingAgenda] = useState<AgendaWithLeaders | null>(null)
+  const [agendas, setAgendas] = useState<AgendaWithLeaders[]>([])
   const [loading, setLoading] = useState(true)
 
   const getFontSizeClass = () => {
