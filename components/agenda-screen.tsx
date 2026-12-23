@@ -514,7 +514,7 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCance
     <div className="relative flex h-full flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
       <div className={`min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-8 ${getFontSizeClass()}`}>
         {isReadOnly && existingAgenda ? (
-          <div className={`w-full text-center font-medium text-gray-800 dark:text-white ${getFontSizeClass()}`}>
+          <div className={`w-full text-center font-semibold text-gray-800 dark:text-white ${getFontSizeClass()}`}>
             {`${existingAgenda.meeting_type || "Agenda"}, barrio ${barrioName || "sin nombre"}, ${new Date(`${existingAgenda.date}T00:00:00`).toLocaleDateString("es-ES", {
               day: "numeric",
               month: "long",

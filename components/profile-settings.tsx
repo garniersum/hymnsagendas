@@ -103,6 +103,29 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
         <div className="space-y-6 pb-4">
         <DisplayOptions />
 
+        <div className="w-full">
+          <h2 className="text-2xl font-normal text-gray-800 dark:text-white mb-6">Tipo de unidad</h2>
+          {loadingUnitType ? (
+            <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>Cargando...</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {UNIT_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => setUnitType(option.value)}
+                  className={`p-3 rounded-xl border-2 transition-all ${getFontSizeClass()} ${
+                    unitType === option.value
+                      ? "border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+                      : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <section className="w-full rounded-2xl bg-white p-6 shadow-lg dark:bg-gray-800">
           <h2 className="text-2xl font-normal text-gray-800 dark:text-white mb-6">Datos de la unidad</h2>
 
@@ -169,28 +192,6 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
           </div>
         </section>
 
-        <div className="w-full">
-          <h2 className="text-2xl font-normal text-gray-800 dark:text-white mb-6">Tipo de unidad</h2>
-          {loadingUnitType ? (
-            <p className={`text-sm text-gray-500 ${getFontSizeClass()}`}>Cargando...</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              {UNIT_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => setUnitType(option.value)}
-                  className={`p-3 rounded-xl border-2 transition-all ${getFontSizeClass()} ${
-                    unitType === option.value
-                      ? "border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-                      : "border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
-          </div>
         </div>
       </div>
 
