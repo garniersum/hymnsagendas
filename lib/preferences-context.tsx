@@ -3,6 +3,7 @@
 import type React from "react"
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 import { appSettingsService } from "../services/appSettingsService"
+import { useAuth } from "./auth-context"
 
 export type FontSize = "xs" | "sm" | "md" | "lg" | "xl"
 export type Theme = "light" | "dark"
@@ -21,6 +22,7 @@ interface PreferencesContextType {
 const PreferencesContext = createContext<PreferencesContextType | undefined>(undefined)
 
 export const PreferencesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { user, loading: loadingAuth } = useAuth()
   const [fontSize, setFontSizeState] = useState<FontSize>("md")
   const [theme, setThemeState] = useState<Theme>("light")
   const [unitType, setUnitTypeState] = useState<UnitType>("barrio")
@@ -40,7 +42,17 @@ export const PreferencesProvider: React.FC<{ children: ReactNode }> = ({ childre
       }
     }
 
-    // Cargar unit_type desde Supabase
+  }, [])
+
+  useEffect(() => {
+    if (loadingAuth) return
+    if (!user) {
+      setUnitTypeState("barrio")
+      setLoadingUnitType(false)
+      return
+    }
+
+    setLoadingUnitType(true)
     const loadUnitType = async () => {
       try {
         const settings = await appSettingsService.getSettings()
@@ -53,8 +65,8 @@ export const PreferencesProvider: React.FC<{ children: ReactNode }> = ({ childre
         setLoadingUnitType(false)
       }
     }
-    loadUnitType()
-  }, [])
+    void loadUnitType()
+  }, [loadingAuth, user])
 
   useEffect(() => {
     if (mounted) {

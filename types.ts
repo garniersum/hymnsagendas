@@ -53,7 +53,11 @@ export interface Leader {
   id: number;
   name: string;
   role: string | null;
+  owner_id?: string | null;
+  unit_scope?: 'unit' | 'stake' | null;
   is_active: boolean;
+  effective_from?: string | null;
+  relieved_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -74,6 +78,7 @@ export interface HymnTopic {
 
 export interface AppSettings {
   id: number;
+  owner_id?: string | null;
   default_unit_type: 'barrio' | 'rama' | 'estaca' | 'distrito';
   barrio_name: string | null;
   stake_name: string | null;

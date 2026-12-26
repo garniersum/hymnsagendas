@@ -99,19 +99,33 @@ const LeaderSelect: React.FC<{
   </label>
 )
 
-const LeaderDisplay: React.FC<{ label: string; name?: string; role?: string | null; fontSizeClass?: string }> = ({
+const LeaderDisplay: React.FC<{
+  label: string
+  leader?: Leader
+  agendaDate: string
+  fontSizeClass?: string
+}> = ({
   label,
-  name,
-  role,
+  leader,
+  agendaDate,
   fontSizeClass = "",
-}) => (
-  <div className="block w-full">
-    <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
-    <span className={`mt-0.5 block text-base ${fontSizeClass} ${name ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>
-      {name ? `${name}${role ? ` (${role})` : ""}` : "Sin asignar"}
-    </span>
-  </div>
-)
+}) => {
+  const isRelievedForAgenda = Boolean(leader?.relieved_at && agendaDate >= leader.relieved_at)
+
+  return (
+    <div className="block w-full">
+      <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
+      <span className={`mt-0.5 block text-base ${fontSizeClass} ${leader?.name ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>
+        {leader?.name ? `${leader.name}${leader.role ? ` (${leader.role})` : ""}` : "Sin asignar"}
+      </span>
+      {isRelievedForAgenda && (
+        <span className={`mt-1 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300 ${fontSizeClass}`}>
+          Relevado
+        </span>
+      )}
+    </div>
+  )
+}
 
 const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
   const { fontSize, unitType } = usePreferences()
@@ -558,14 +572,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCance
             <>
               <LeaderDisplay
                 label="Dirigió"
-                name={existingAgenda.conducting_leader?.name}
-                role={existingAgenda.conducting_leader?.role}
+                leader={existingAgenda.conducting_leader}
+                agendaDate={existingAgenda.date}
                 fontSizeClass={getFontSizeClass()}
               />
               <LeaderDisplay
                 label="Presidió"
-                name={existingAgenda.presiding_leader?.name}
-                role={existingAgenda.presiding_leader?.role}
+                leader={existingAgenda.presiding_leader}
+                agendaDate={existingAgenda.date}
                 fontSizeClass={getFontSizeClass()}
               />
             </>

@@ -32,6 +32,7 @@
     "@types/react-datepicker": "^6.2.0",
     "@types/react-dom": "^19",
     "postcss": "^8.5",
+    "supabase": "^3.8.0",
     "tailwindcss": "4.1.18",
     "typescript": "^5"
   },

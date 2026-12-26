@@ -8,6 +8,14 @@ const checkSupabaseConfig = () => {
   }
 }
 
+const getCurrentUserId = async (): Promise<string> => {
+  checkSupabaseConfig()
+  const { data, error } = await supabase!.auth.getUser()
+  if (error) throw error
+  if (!data.user) throw new Error('You must be signed in to access unit settings.')
+  return data.user.id
+}
+
 export const appSettingsService = {
   // Obtener configuración de la aplicación (siempre debería haber una sola fila)
   getSettings: async (): Promise<AppSettings | null> => {
@@ -27,10 +35,11 @@ export const appSettingsService = {
   // Actualizar el tipo de unidad por defecto
   updateUnitType: async (unitType: 'barrio' | 'rama' | 'estaca' | 'distrito'): Promise<AppSettings> => {
     checkSupabaseConfig()
+    const userId = await getCurrentUserId()
     const { data, error } = await supabase!
       .from('app_settings')
       .update({ default_unit_type: unitType })
-      .eq('id', 1)
+      .eq('owner_id', userId)
       .select('*')
       .single()
 
@@ -40,10 +49,11 @@ export const appSettingsService = {
 
   updateUnitName: async (field: 'barrio_name' | 'stake_name', value: string): Promise<AppSettings> => {
     checkSupabaseConfig()
+    const userId = await getCurrentUserId()
     const { data, error } = await supabase!
       .from('app_settings')
       .update({ [field]: value })
-      .eq('id', 1)
+      .eq('owner_id', userId)
       .select('*')
       .single()
 
