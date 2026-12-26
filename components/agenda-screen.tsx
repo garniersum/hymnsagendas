@@ -27,6 +27,35 @@ const pickAllowedValue = (value: string | null | undefined, options: readonly st
 
 const pickLeaderId = (leaderId: number | null | undefined) => leaderId || null
 
+const getAgendaLeaderRoleLabel = (role: string | null, unitType: AgendaWithLeaders["unit_type"]) => {
+  switch (role) {
+    case "unit_presiding":
+      return unitType === "barrio" ? "Obispo" : "Presidente"
+    case "unit_first_counsellor":
+      return "1° Cons."
+    case "unit_second_counsellor":
+      return "2° Cons."
+    case "stake_president":
+      return "Pte. de estaca"
+    case "stake_first_counsellor":
+      return "1° Cons. de estaca"
+    case "stake_second_counsellor":
+      return "2° Cons. de estaca"
+    default:
+      return null
+  }
+}
+
+const formatAgendaListLeader = (leader: Leader | undefined, agenda: AgendaWithLeaders) => {
+  if (!leader?.name) return null
+
+  const roleLabel = getAgendaLeaderRoleLabel(leader.role, agenda.unit_type)
+  const isRelieved = Boolean(leader.relieved_at && agenda.date <= leader.relieved_at)
+  const annotations = [roleLabel, isRelieved ? "Relevado" : null].filter(Boolean)
+
+  return `${leader.name}${annotations.length ? ` (${annotations.join(", ")})` : ""}`
+}
+
 const LabeledSelect: React.FC<{
   id: string
   label: string
@@ -878,9 +907,10 @@ const AgendaListItem: React.FC<{ agenda: AgendaWithLeaders; onClick: () => void;
     }
   }
 
+  const conductingLeaderSummary = formatAgendaListLeader(agenda.conducting_leader, agenda)
   const details = [
     agenda.meeting_type,
-    agenda.conducting_leader?.name && `${isPastDate ? "Dirigió" : "Dirige"}: ${agenda.conducting_leader.name}${agenda.conducting_leader.role ? ` (${agenda.conducting_leader.role})` : ""}`,
+    conductingLeaderSummary && `${isPastDate ? "Dirigió" : "Dirige"}: ${conductingLeaderSummary}`,
   ]
     .filter(Boolean)
     .map((item) => `• ${item}`)

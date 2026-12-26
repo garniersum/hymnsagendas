@@ -130,7 +130,9 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
       } else if (field === "stake_name") {
         await appSettingsService.updateUnitName("stake_name", value)
       } else {
-        const savedLeader = await leaderService.saveUnitLeader(UNIT_LEADER_SCOPES[field], field, value)
+        const savedLeader = activeLeaders[field]
+          ? await leaderService.renameActiveUnitLeader(UNIT_LEADER_SCOPES[field], field, value)
+          : await leaderService.saveUnitLeader(UNIT_LEADER_SCOPES[field], field, value)
         if (savedLeader) {
           setActiveLeaders((current) => ({ ...current, [field]: savedLeader }))
         }
@@ -215,7 +217,6 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
             id={`settings-${field}`}
             type="text"
             value={unitData[field]}
-            readOnly={Boolean(activeLeader)}
             onChange={(event) => {
               setUnitData((current) => ({ ...current, [field]: event.target.value }))
               setUnitDataSaveMessage(null)
@@ -224,7 +225,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ setPage }) => 
             disabled={loadingUnitData || (unitDataSaveMessage?.field === field && unitDataSaveMessage.status === "saving") || Boolean(unitDataLoadError)}
             autoComplete={field === "unit_name" || field === "stake_name" ? "organization" : "name"}
             placeholder={role && !activeLeader ? "Escribe el nombre para agregarlo" : undefined}
-            className={`mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 read-only:cursor-default disabled:opacity-60 dark:text-white ${getFontSizeClass()}`}
+            className={`mt-0.5 w-full bg-transparent text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:opacity-60 dark:text-white ${getFontSizeClass()}`}
           />
         </label>
         {role && activeLeader && (

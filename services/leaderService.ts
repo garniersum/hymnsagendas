@@ -97,6 +97,25 @@ export const leaderService = {
     return data
   },
 
+  renameActiveUnitLeader: async (
+    scope: UnitLeaderScope,
+    role: UnitLeaderRole,
+    name: string,
+  ): Promise<Leader> => {
+    checkSupabaseConfig()
+    const { data, error } = await supabase!
+      .rpc('rename_active_unit_leader', {
+        p_scope: scope,
+        p_role: role,
+        p_name: name.trim(),
+      })
+      .single()
+
+    if (error) throw error
+    if (!isLeader(data)) throw new Error('Supabase returned an invalid leader record after the name update.')
+    return data
+  },
+
   replaceUnitLeader: async (
     scope: UnitLeaderScope,
     role: UnitLeaderRole,
