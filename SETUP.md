@@ -7,7 +7,7 @@ El proyecto ha sido migrado exitosamente de datos mock a una implementación com
 ### ✅ Completado:
 1. **Limpieza de configuración de Vite** - Eliminados archivos de Vite, manteniendo solo Next.js
 2. **Instalación de Supabase** - Agregada dependencia `@supabase/supabase-js`
-3. **Esquema de base de datos** - Creado `supabase/schema.sql` con estructura completa
+3. **Esquema de base de datos** - Creado con migraciones versionadas en `supabase/migrations/`
 4. **Servicios de datos** - Implementados:
    - `services/hymnService.ts` - Gestión de himnos
    - `services/speakerService.ts` - Gestión de discursantes  
@@ -28,11 +28,11 @@ El proyecto ha sido migrado exitosamente de datos mock a una implementación com
 
 ### 2. Configurar Base de Datos
 
-1. En tu proyecto de Supabase, ve a **SQL Editor** (ícono de SQL en el menú izquierdo)
-2. Copia el contenido del archivo `supabase/schema.sql`
-3. Pégalo en el SQL Editor
-4. Haz clic en **Run** para ejecutar el script
-5. Esto creará todas las tablas necesarias con los datos iniciales
+1. Para desarrollo local, ejecuta `npx supabase start`
+2. Aplica el estado inicial con `npx supabase db reset`
+3. Las migraciones se toman desde `supabase/migrations/`
+4. El catálogo compartido se carga desde `supabase/catalog-seed.sql`
+5. La configuración mínima se carga desde `supabase/seed.sql`
 
 ### 3. Obtener Credenciales
 

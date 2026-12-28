@@ -142,10 +142,10 @@ npm install
    - Espera a que el proyecto esté listo
 
 2. **Configurar el esquema de base de datos**
-   - Ve a tu proyecto en Supabase
-   - Navega a SQL Editor
-   - Copia y ejecuta el contenido de `supabase/schema.sql`
-   - Esto creará todas las tablas necesarias con datos iniciales
+   - Para iniciar Supabase localmente: `npx supabase start`
+   - Aplica las migraciones desde `supabase/migrations/`
+   - Los datos compartidos iniciales están en `supabase/catalog-seed.sql`
+   - La configuración inicial mínima está en `supabase/seed.sql`
 
 3. **Obtener credenciales**
    - Ve a Settings > API
@@ -177,12 +177,10 @@ hymnsagendas/
 │   ├── agenda-screen.tsx        # Pantalla de agendas
 │   ├── hymns-screen.tsx         # Pantalla de himnos
 │   ├── speakers-screen.tsx      # Pantalla de discursantes
-│   ├── home-screen.tsx          # Pantalla de inicio
 │   ├── bottom-nav.tsx           # Navegación inferior
 │   ├── agenda-items.tsx         # Items de agenda
 │   ├── common.tsx               # Componentes comunes
-│   ├── icons.tsx                # Iconos personalizados
-│   └── ui/                      # Componentes shadcn/ui
+│   └── icons.tsx                # Iconos personalizados
 ├── services/                     # Servicios de datos
 │   ├── apiService.ts            # API unificada
 │   ├── hymnService.ts           # Servicio de himnos
@@ -191,11 +189,10 @@ hymnsagendas/
 ├── lib/                          # Utilidades
 │   ├── supabase.ts              # Cliente Supabase
 │   └── utils.ts                 # Funciones utilitarias
-├── hooks/                        # Custom hooks
-│   ├── use-toast.ts             # Hook para notificaciones
-│   └── use-mobile.ts            # Hook para detección móvil
 ├── supabase/                     # Configuración Supabase
-│   └── schema.sql               # Esquema de base de datos
+│   ├── migrations/              # Migraciones versionadas
+│   ├── seed.sql                 # Configuración inicial mínima
+│   └── catalog-seed.sql         # Catálogo compartido local
 ├── types.ts                      # Definiciones TypeScript
 ├── package.json                  # Dependencias
 └── next.config.mjs              # Configuración Next.js
@@ -241,10 +238,10 @@ npm run lint         # Ejecuta ESLint
 ## 🎨 Personalización
 
 ### Modificar himnos iniciales
-Edita `supabase/schema.sql` en la sección `-- Datos iniciales de himnos`
+Edita `supabase/catalog-seed.sql` si quieres cambiar el catálogo compartido inicial
 
 ### Modificar discursantes iniciales
-Edita `supabase/schema.sql` en la sección `-- Datos iniciales de discursantes`
+Los cambios de hablantes y discursos se realizan desde la aplicación o mediante migraciones y datos locales específicos
 
 ### Personalizar estilos
 Modifica `app/globals.css` para cambios globales o componentes individuales
