@@ -1,11 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 
 // Configuración desde variables de entorno
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const supabaseUrl = process.env.SUPABASE_URL
+const supabaseKey = process.env.SUPABASE_SECRET_KEY
 
 if (!supabaseUrl || !supabaseKey) {
-  console.error('❌ Error: NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY son requeridos')
+  console.error('❌ Error: SUPABASE_URL y SUPABASE_SECRET_KEY son requeridos')
   process.exit(1)
 }
 

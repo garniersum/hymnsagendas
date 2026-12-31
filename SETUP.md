@@ -38,7 +38,7 @@ El proyecto ha sido migrado exitosamente de datos mock a una implementación com
 
 1. Ve a **Settings** > **API** en tu proyecto Supabase
 2. Copia el **Project URL**
-3. Copia el **anon public key**
+3. Copia la **publishable key** (`sb_publishable_...`)
 
 ### 4. Configurar Variables de Entorno
 
@@ -46,14 +46,16 @@ Crea un archivo `.env.local` en la raíz del proyecto con el siguiente contenido
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=tu_project_url_copiado
-NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_copiado
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
 **Ejemplo:**
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
+
+Las tareas automáticas de GitHub Actions que mantienen activo Supabase requieren los secretos de repositorio `SUPABASE_URL` y `SUPABASE_SECRET_KEY`. La secret key tiene privilegios elevados: guárdala únicamente en GitHub Actions Secrets y nunca en `.env.local` con prefijo `NEXT_PUBLIC_`, en el navegador ni en el repositorio.
 
 ### 5. Reiniciar el Servidor
 
@@ -153,12 +155,12 @@ Para verificar que todo funciona correctamente:
 ## Solución de Problemas
 
 ### Error: "Supabase not configured"
-**Solución**: Asegúrate de que el archivo `.env.local` exista y contenga las credenciales correctas.
+**Solución**: Asegúrate de que `.env.local` incluya `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
 ### Error: "Failed to fetch data"
 **Solución**: 
 - Verifica que el Project URL sea correcto
-- Verifica que el anon key sea correcto
+- Verifica que la publishable key sea correcta
 - Asegúrate de haber ejecutado el script SQL en Supabase
 
 ### Los datos no persisten

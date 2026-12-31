@@ -149,13 +149,13 @@ npm install
 
 3. **Obtener credenciales**
    - Ve a Settings > API
-   - Copia `Project URL` y `anon public key`
+   - Copia `Project URL` y la publishable key (`sb_publishable_...`)
 
 4. **Configurar variables de entorno**
    - Crea archivo `.env.local` en la raíz:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=tu_project_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
 
 ### Paso 4: Ejecutar la aplicación

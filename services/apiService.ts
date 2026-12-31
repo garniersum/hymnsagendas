@@ -76,7 +76,7 @@ export const apiService = {
 
     updateHymn: async (id: number, updates: Partial<Omit<HymnWithAssignment, 'id'>>): Promise<HymnWithAssignment> => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       
       console.log('updateHymn called with:', { id, updates })
@@ -177,7 +177,7 @@ export const apiService = {
 
     createHymn: async (hymn: Omit<Hymn, 'id' | 'created_at' | 'updated_at'>): Promise<AssignedHymn> => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       const createdHymn = await hymnService.createHymn(hymn)
       return {
@@ -191,7 +191,7 @@ export const apiService = {
 
     deleteHymn: async (id: number): Promise<void> => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       return hymnService.deleteHymn(id)
     }
@@ -242,7 +242,7 @@ export const apiService = {
 
     updateSpeaker: async (id: number, updates: Partial<Omit<SpeakerWithAssignment, 'id'>>): Promise<SpeakerWithAssignment> => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
 
       console.log('updateSpeaker called with:', { id, updates })
@@ -354,14 +354,14 @@ export const apiService = {
 
     createSpeaker: async (speaker: Omit<Speaker, 'id' | 'created_at' | 'updated_at'>): Promise<Speaker> => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       return speakerService.createSpeaker(speaker)
     },
 
     deleteSpeaker: async (id: number): Promise<void> => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       return speakerService.deleteSpeaker(id)
     }
@@ -392,19 +392,19 @@ export const apiService = {
     },
     createAgenda: async (agenda: any) => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       return agendaService.createAgenda(agenda)
     },
     updateAgenda: async (id: number, updates: any) => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       return agendaService.updateAgenda(id, updates)
     },
     deleteAgenda: async (id: number) => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+        throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
       }
       return agendaService.deleteAgenda(id)
     }
