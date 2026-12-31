@@ -55,7 +55,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-Las tareas automáticas de GitHub Actions que mantienen activo Supabase requieren los secretos de repositorio `SUPABASE_URL` y `SUPABASE_SECRET_KEY`. La secret key tiene privilegios elevados: guárdala únicamente en GitHub Actions Secrets y nunca en `.env.local` con prefijo `NEXT_PUBLIC_`, en el navegador ni en el repositorio.
+Las tareas automáticas de GitHub Actions que mantienen activo Supabase requieren los secretos de repositorio `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `SUPABASE_KEEPALIVE_OWNER_ID` (UUID de la cuenta dueña de los datos de mantenimiento). La secret key tiene privilegios elevados: guárdala únicamente en GitHub Actions Secrets y nunca en `.env.local` con prefijo `NEXT_PUBLIC_`, en el navegador ni en el repositorio.
 
 ### 5. Reiniciar el Servidor
 

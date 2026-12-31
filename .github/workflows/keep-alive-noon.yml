@@ -25,4 +25,5 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_KEEPALIVE_OWNER_ID: ${{ secrets.SUPABASE_KEEPALIVE_OWNER_ID }}
         run: node scripts/keep-alive.js

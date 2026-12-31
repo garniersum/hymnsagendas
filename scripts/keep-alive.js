@@ -3,9 +3,15 @@ import { createClient } from '@supabase/supabase-js'
 // Configuración desde variables de entorno
 const supabaseUrl = process.env.SUPABASE_URL
 const supabaseKey = process.env.SUPABASE_SECRET_KEY
+const ownerId = process.env.SUPABASE_KEEPALIVE_OWNER_ID
 
-if (!supabaseUrl || !supabaseKey) {
-  console.error('❌ Error: SUPABASE_URL y SUPABASE_SECRET_KEY son requeridos')
+if (!supabaseUrl || !supabaseKey || !ownerId) {
+  console.error('❌ Error: SUPABASE_URL, SUPABASE_SECRET_KEY y SUPABASE_KEEPALIVE_OWNER_ID son requeridos')
+  process.exit(1)
+}
+
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId)) {
+  console.error('❌ Error: SUPABASE_KEEPALIVE_OWNER_ID debe ser un UUID válido')
   process.exit(1)
 }
 
@@ -27,7 +33,8 @@ async function keepAlive() {
       .from('speakers')
       .insert({
         name: randomName,
-        sexo: sexo
+        sexo,
+        owner_id: ownerId
       })
       .select()
       .single()
@@ -44,6 +51,7 @@ async function keepAlive() {
       .from('speakers')
       .delete()
       .eq('id', speaker.id)
+      .eq('owner_id', ownerId)
     
     if (deleteError) {
       console.error('❌ Error al eliminar speaker:', deleteError)
