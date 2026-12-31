@@ -50,4 +50,10 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=your-client-secret
 
 Then set `auth.external.google.enabled` to `true` in `config.jsonc` and restart the local Supabase stack. Keep the credentials out of Git and do not paste them into chat. The app allows local redirects to both `http://localhost:3000` and `http://127.0.0.1:3000`.
 
-This config and migration are for local development. Reconcile production migration history, review the existing data and RLS policies, and plan a backup before any production rollout.
+This config and migration are for local development. Production requires a separate migration path. A restorable backup is strongly recommended before production schema changes.
+
+## Production rollout
+
+The legacy production database has a separate migration history and already contains the catalog, agendas, speakers, leaders, and settings. Do not run `supabase db push` from the local development migration directory against production: its baseline creates tables that already exist.
+
+The one-time production cutover SQL is kept under `supabase/production-rollout/` so it is not picked up by local resets or the ordinary CLI migration path. It assigns legacy rows to the designated administrator, normalizes leader roles, adds the owner-scoped policies, and preserves the administrator's local leader history and unit names. Future production migrations must reconcile the remote migration ledger with the repository before using `supabase db push`.
