@@ -8,7 +8,7 @@ import { HymnOrder, SpeakerOrder } from '../types'
 
 const checkSupabaseConfig = () => {
   if (!supabase) {
-    throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env.local file.')
+    throw new Error('Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your .env.local file.')
   }
 }
 

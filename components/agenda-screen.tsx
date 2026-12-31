@@ -27,6 +27,35 @@ const pickAllowedValue = (value: string | null | undefined, options: readonly st
 
 const pickLeaderId = (leaderId: number | null | undefined) => leaderId || null
 
+const getAgendaLeaderRoleLabel = (role: string | null, unitType: AgendaWithLeaders["unit_type"]) => {
+  switch (role) {
+    case "unit_presiding":
+      return unitType === "barrio" ? "Obispo" : "Presidente"
+    case "unit_first_counsellor":
+      return "1° Cons."
+    case "unit_second_counsellor":
+      return "2° Cons."
+    case "stake_president":
+      return "Pte. de estaca"
+    case "stake_first_counsellor":
+      return "1° Cons. de estaca"
+    case "stake_second_counsellor":
+      return "2° Cons. de estaca"
+    default:
+      return null
+  }
+}
+
+const formatAgendaListLeader = (leader: Leader | undefined, agenda: AgendaWithLeaders) => {
+  if (!leader?.name) return null
+
+  const roleLabel = getAgendaLeaderRoleLabel(leader.role, agenda.unit_type)
+  const isRelieved = Boolean(leader.relieved_at && agenda.date <= leader.relieved_at)
+  const annotations = [roleLabel, isRelieved ? "Relevado" : null].filter(Boolean)
+
+  return `${leader.name}${annotations.length ? ` (${annotations.join(", ")})` : ""}`
+}
+
 const LabeledSelect: React.FC<{
   id: string
   label: string
@@ -99,19 +128,36 @@ const LeaderSelect: React.FC<{
   </label>
 )
 
-const LeaderDisplay: React.FC<{ label: string; name?: string; role?: string | null; fontSizeClass?: string }> = ({
+const LeaderDisplay: React.FC<{
+  label: string
+  leader?: Leader
+  agendaDate: string
+  unitType: AgendaWithLeaders["unit_type"]
+  fontSizeClass?: string
+}> = ({
   label,
-  name,
-  role,
+  leader,
+  agendaDate,
+  unitType,
   fontSizeClass = "",
-}) => (
-  <div className="block w-full">
-    <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
-    <span className={`mt-0.5 block text-base ${fontSizeClass} ${name ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>
-      {name ? `${name}${role ? ` (${role})` : ""}` : "Sin asignar"}
-    </span>
-  </div>
-)
+}) => {
+  const isRelievedForAgenda = Boolean(leader?.relieved_at && agendaDate >= leader.relieved_at)
+  const roleLabel = leader?.role ? getAgendaLeaderRoleLabel(leader.role, unitType) : null
+
+  return (
+    <div className="block w-full">
+      <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
+      <span className={`mt-0.5 block text-base ${fontSizeClass} ${leader?.name ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>
+        {leader?.name ? `${leader.name}${roleLabel ? ` (${roleLabel})` : ""}` : "Sin asignar"}
+      </span>
+      {isRelievedForAgenda && (
+        <span className={`mt-1 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300 ${fontSizeClass}`}>
+          Relevado
+        </span>
+      )}
+    </div>
+  )
+}
 
 const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCancel?: () => void }> = ({ existingAgenda, onCancel }) => {
   const { fontSize, unitType } = usePreferences()
@@ -558,14 +604,16 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCance
             <>
               <LeaderDisplay
                 label="Dirigió"
-                name={existingAgenda.conducting_leader?.name}
-                role={existingAgenda.conducting_leader?.role}
+                leader={existingAgenda.conducting_leader}
+                agendaDate={existingAgenda.date}
+                unitType={existingAgenda.unit_type}
                 fontSizeClass={getFontSizeClass()}
               />
               <LeaderDisplay
                 label="Presidió"
-                name={existingAgenda.presiding_leader?.name}
-                role={existingAgenda.presiding_leader?.role}
+                leader={existingAgenda.presiding_leader}
+                agendaDate={existingAgenda.date}
+                unitType={existingAgenda.unit_type}
                 fontSizeClass={getFontSizeClass()}
               />
             </>
@@ -864,9 +912,10 @@ const AgendaListItem: React.FC<{ agenda: AgendaWithLeaders; onClick: () => void;
     }
   }
 
+  const conductingLeaderSummary = formatAgendaListLeader(agenda.conducting_leader, agenda)
   const details = [
     agenda.meeting_type,
-    agenda.conducting_leader?.name && `${isPastDate ? "Dirigió" : "Dirige"}: ${agenda.conducting_leader.name}${agenda.conducting_leader.role ? ` (${agenda.conducting_leader.role})` : ""}`,
+    conductingLeaderSummary && `${isPastDate ? "Dirigió" : "Dirige"}: ${conductingLeaderSummary}`,
   ]
     .filter(Boolean)
     .map((item) => `• ${item}`)

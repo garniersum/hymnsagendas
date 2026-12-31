@@ -7,7 +7,7 @@ El proyecto ha sido migrado exitosamente de datos mock a una implementación com
 ### ✅ Completado:
 1. **Limpieza de configuración de Vite** - Eliminados archivos de Vite, manteniendo solo Next.js
 2. **Instalación de Supabase** - Agregada dependencia `@supabase/supabase-js`
-3. **Esquema de base de datos** - Creado `supabase/schema.sql` con estructura completa
+3. **Esquema de base de datos** - Creado con migraciones versionadas en `supabase/migrations/`
 4. **Servicios de datos** - Implementados:
    - `services/hymnService.ts` - Gestión de himnos
    - `services/speakerService.ts` - Gestión de discursantes  
@@ -28,17 +28,17 @@ El proyecto ha sido migrado exitosamente de datos mock a una implementación com
 
 ### 2. Configurar Base de Datos
 
-1. En tu proyecto de Supabase, ve a **SQL Editor** (ícono de SQL en el menú izquierdo)
-2. Copia el contenido del archivo `supabase/schema.sql`
-3. Pégalo en el SQL Editor
-4. Haz clic en **Run** para ejecutar el script
-5. Esto creará todas las tablas necesarias con los datos iniciales
+1. Para desarrollo local, ejecuta `npx supabase start`
+2. Aplica el estado inicial con `npx supabase db reset`
+3. Las migraciones se toman desde `supabase/migrations/`
+4. El catálogo compartido se carga desde `supabase/catalog-seed.sql`
+5. La configuración mínima se carga desde `supabase/seed.sql`
 
 ### 3. Obtener Credenciales
 
 1. Ve a **Settings** > **API** en tu proyecto Supabase
 2. Copia el **Project URL**
-3. Copia el **anon public key**
+3. Copia la **publishable key** (`sb_publishable_...`)
 
 ### 4. Configurar Variables de Entorno
 
@@ -46,14 +46,16 @@ Crea un archivo `.env.local` en la raíz del proyecto con el siguiente contenido
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=tu_project_url_copiado
-NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_copiado
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
 **Ejemplo:**
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
+
+Las tareas automáticas de GitHub Actions que mantienen activo Supabase requieren los secretos de repositorio `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `SUPABASE_KEEPALIVE_OWNER_ID` (UUID de la cuenta dueña de los datos de mantenimiento). La secret key tiene privilegios elevados: guárdala únicamente en GitHub Actions Secrets y nunca en `.env.local` con prefijo `NEXT_PUBLIC_`, en el navegador ni en el repositorio.
 
 ### 5. Reiniciar el Servidor
 
@@ -153,12 +155,12 @@ Para verificar que todo funciona correctamente:
 ## Solución de Problemas
 
 ### Error: "Supabase not configured"
-**Solución**: Asegúrate de que el archivo `.env.local` exista y contenga las credenciales correctas.
+**Solución**: Asegúrate de que `.env.local` incluya `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
 ### Error: "Failed to fetch data"
 **Solución**: 
 - Verifica que el Project URL sea correcto
-- Verifica que el anon key sea correcto
+- Verifica que la publishable key sea correcta
 - Asegúrate de haber ejecutado el script SQL en Supabase
 
 ### Los datos no persisten

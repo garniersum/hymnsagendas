@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Comfortaa, Courgette, Geist, Geist_Mono, Great_Vibes } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { AuthProvider } from '../lib/auth-context'
 import { PreferencesProvider } from '../lib/preferences-context'
 import './globals.css'
 
@@ -54,10 +55,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans antialiased ${comfortaa.variable} ${courgette.variable} ${greatVibes.variable}`}>
-        <PreferencesProvider>
-          {children}
-          {process.env.NODE_ENV === 'production' && <Analytics />}
-        </PreferencesProvider>
+        <AuthProvider>
+          <PreferencesProvider>
+            {children}
+            {process.env.NODE_ENV === 'production' && <Analytics />}
+          </PreferencesProvider>
+        </AuthProvider>
       </body>
     </html>
   )

@@ -12,9 +12,11 @@ import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
 import { usePreferences } from "../lib/preferences-context"
 import { useDebounce } from "../lib/utils"
+import { useAuth } from "../lib/auth-context"
 
 export const HymnsScreen: React.FC<{ onAddPanelChange?: (isOpen: boolean) => void }> = ({ onAddPanelChange }) => {
   const { fontSize } = usePreferences()
+  const { isCatalogAdmin } = useAuth()
   const [activeTab, setActiveTab] = useState<"disponibles" | "utilizados">("disponibles")
   const [hymns, setHymns] = useState<AssignedHymn[]>([])
   const [loading, setLoading] = useState(true)
@@ -528,22 +530,26 @@ export const HymnsScreen: React.FC<{ onAddPanelChange?: (isOpen: boolean) => voi
         )}
         {activeTab === "disponibles" && !showUnassignedHymns && (
           <>
-            <button
-              onClick={() => setShowAddHymnPanel(true)}
-              className="absolute bottom-48 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
-              aria-label="Agregar nuevo himno"
-              title="Agregar nuevo himno"
-            >
-              <PlusIcon className="w-6 h-6" />
-            </button>
-            <button
-              onClick={() => handleDeleteHymnClick()}
-              className="absolute bottom-32 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
-              aria-label="Eliminar himno"
-              title="Eliminar himno"
-            >
-              <TrashIcon className="w-6 h-6" />
-            </button>
+            {isCatalogAdmin && (
+              <>
+                <button
+                  onClick={() => setShowAddHymnPanel(true)}
+                  className="absolute bottom-48 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+                  aria-label="Agregar nuevo himno"
+                  title="Agregar nuevo himno"
+                >
+                  <PlusIcon className="w-6 h-6" />
+                </button>
+                <button
+                  onClick={() => handleDeleteHymnClick()}
+                  className="absolute bottom-32 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
+                  aria-label="Eliminar himno"
+                  title="Eliminar himno"
+                >
+                  <TrashIcon className="w-6 h-6" />
+                </button>
+              </>
+            )}
             <button
               onClick={() => setShowUnassignedHymns(true)}
               className="absolute bottom-16 right-6 bg-blue-600 text-white rounded-full p-4 shadow-lg hover:bg-blue-700 active:scale-95 transition-transform z-20"
@@ -564,7 +570,7 @@ export const HymnsScreen: React.FC<{ onAddPanelChange?: (isOpen: boolean) => voi
           </button>
         )}
 
-        {showAddHymnPanel && (
+        {showAddHymnPanel && isCatalogAdmin && (
           <>
             <div className="absolute inset-0 bg-black/50 z-40" onClick={handleCancelAddHymn} />
             <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[85dvh] flex flex-col overflow-hidden animate-fade-in-up">
@@ -652,7 +658,7 @@ export const HymnsScreen: React.FC<{ onAddPanelChange?: (isOpen: boolean) => voi
           </>
         )}
 
-        {showDeleteHymnPanel && (
+        {showDeleteHymnPanel && isCatalogAdmin && (
           <>
             <div className="absolute inset-0 bg-black/50 z-40" onClick={handleDeleteHymnCancel} />
             <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-50 max-h-[80%] flex flex-col animate-fade-in-up">
@@ -718,7 +724,7 @@ export const HymnsScreen: React.FC<{ onAddPanelChange?: (isOpen: boolean) => voi
         cancelText="Cancelar"
       />
       <ConfirmModal
-        isOpen={showDeleteConfirmModal}
+        isOpen={showDeleteConfirmModal && isCatalogAdmin}
         title="Eliminar himno"
         message={`¿Estás seguro de que deseas eliminar el himno ${hymnToDeleteConfirm?.number} - ${hymnToDeleteConfirm?.title} de la base de datos? Esta acción no se puede deshacer.`}
         onConfirm={handleDeleteHymnConfirm}
