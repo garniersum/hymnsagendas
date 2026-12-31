@@ -62,7 +62,7 @@ export const agendaService = {
         .from('agenda_hymns')
         .select(`
           *,
-          hymn (*)
+          hymn:hymns (*)
         `)
         .eq('agenda_id', (await supabase!.from('agendas').select('id').eq('date', date).maybeSingle()).data?.id)
         .order('order', { ascending: true }),
@@ -70,7 +70,7 @@ export const agendaService = {
         .from('agenda_speakers')
         .select(`
           *,
-          speaker (*)
+          speaker:speakers (*)
         `)
         .eq('agenda_id', (await supabase!.from('agendas').select('id').eq('date', date).maybeSingle()).data?.id)
         .order('order', { ascending: true })

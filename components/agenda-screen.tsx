@@ -132,20 +132,23 @@ const LeaderDisplay: React.FC<{
   label: string
   leader?: Leader
   agendaDate: string
+  unitType: AgendaWithLeaders["unit_type"]
   fontSizeClass?: string
 }> = ({
   label,
   leader,
   agendaDate,
+  unitType,
   fontSizeClass = "",
 }) => {
   const isRelievedForAgenda = Boolean(leader?.relieved_at && agendaDate >= leader.relieved_at)
+  const roleLabel = leader?.role ? getAgendaLeaderRoleLabel(leader.role, unitType) : null
 
   return (
     <div className="block w-full">
       <span className={`block text-sm font-semibold text-gray-900 dark:text-white ${fontSizeClass}`}>{label}</span>
       <span className={`mt-0.5 block text-base ${fontSizeClass} ${leader?.name ? "text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>
-        {leader?.name ? `${leader.name}${leader.role ? ` (${leader.role})` : ""}` : "Sin asignar"}
+        {leader?.name ? `${leader.name}${roleLabel ? ` (${roleLabel})` : ""}` : "Sin asignar"}
       </span>
       {isRelievedForAgenda && (
         <span className={`mt-1 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300 ${fontSizeClass}`}>
@@ -603,12 +606,14 @@ const AgendaCreationForm: React.FC<{ existingAgenda?: AgendaWithLeaders; onCance
                 label="Dirigió"
                 leader={existingAgenda.conducting_leader}
                 agendaDate={existingAgenda.date}
+                unitType={existingAgenda.unit_type}
                 fontSizeClass={getFontSizeClass()}
               />
               <LeaderDisplay
                 label="Presidió"
                 leader={existingAgenda.presiding_leader}
                 agendaDate={existingAgenda.date}
+                unitType={existingAgenda.unit_type}
                 fontSizeClass={getFontSizeClass()}
               />
             </>
